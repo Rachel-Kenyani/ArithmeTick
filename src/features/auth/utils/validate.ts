@@ -64,6 +64,27 @@ export function passwordProblem(pw: string): string | null {
   return null;
 }
 
+/** The symbols Supabase counts toward its "lowercase, uppercase, digits and symbols" password rule. */
+const PASSWORD_SYMBOLS = /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/;
+
+/**
+ * For a new password (sign-up and reset), Supabase's rules: 8 characters with a lowercase letter, a capital letter, a
+ * digit and a symbol. Logging in uses passwordProblem, so passwords made before these rules still work.
+ */
+export function newPasswordProblem(pw: string): string | null {
+  const basic = passwordProblem(pw);
+  if (basic) return basic;
+  const missing = [
+    /[a-z]/.test(pw) ? null : "a small letter",
+    /[A-Z]/.test(pw) ? null : "a capital letter",
+    /\d/.test(pw) ? null : "a number",
+    PASSWORD_SYMBOLS.test(pw) ? null : "a symbol such as ! or #",
+  ].filter((item): item is string => item !== null);
+  if (!missing.length) return null;
+  const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}`;
+  return `Add ${list} to your password.`;
+}
+
 export function confirmProblem(pw: string, confirm: string): string | null {
   if (!confirm) return "Please type the password once more.";
   if (confirm !== pw) return "The two passwords don't match yet.";

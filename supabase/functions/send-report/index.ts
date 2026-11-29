@@ -76,6 +76,18 @@ async function sign(userId: string): Promise<string> {
   return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Compares two signatures in constant time, so the time taken doesn't reveal how much of a guess was right. */
+function sameSignature(given: string, expected: string): boolean {
+  if (given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+async function validUnsubscribe(userId: string, sig: string): Promise<boolean> {
+  return Boolean(REPORT_KEY) && /^[0-9a-f-]{36}$/.test(userId) && sameSignature(sig, await sign(userId));
+}
+
 const unsubscribeUrl = async (userId: string) =>
   `${SUPABASE_URL}/functions/v1/send-report?unsubscribe=${userId}&sig=${await sign(userId)}`;
 
@@ -240,9 +252,18 @@ async function sendGrade(userId: string, childId: string): Promise<Response> {
  */
 const goTo = (path: string) => new Response(null, { status: 303, headers: { Location: `${WEBSITE_URL}${path}` } });
 
-/** The link in every email: turns reports off and deletes what is kept for them, with no sign-in needed. */
+/**
+ * The link in every email only opens a page on the website that asks the grown-up to confirm. Email services open links
+ * by themselves to scan them, so opening the link must never turn reports off.
+ */
+async function confirmUnsubscribe(userId: string, sig: string): Promise<Response> {
+  if (!(await validUnsubscribe(userId, sig))) return goTo("/reports-link");
+  return goTo(`/reports-confirm?u=${userId}&sig=${sig}`);
+}
+
+/** The button on that page: turns reports off and deletes what is kept for them, with no sign-in needed. */
 async function unsubscribe(userId: string, sig: string): Promise<Response> {
-  if (!/^[0-9a-f-]{36}$/.test(userId) || sig !== (await sign(userId))) return goTo("/reports-link");
+  if (!(await validUnsubscribe(userId, sig))) return goTo("/reports-link");
   await Promise.all([
     db(`child_reports?user_id=eq.${userId}`, { method: "DELETE" }),
     db(`report_settings?user_id=eq.${userId}`, { method: "DELETE" }),
@@ -285,7 +306,7 @@ async function handleGet(url: URL): Promise<Response> {
   const previewKind = url.searchParams.get("preview");
   if (previewKind) return preview(previewKind);
   const userId = url.searchParams.get("unsubscribe");
-  return userId ? await unsubscribe(userId, url.searchParams.get("sig") ?? "") : reply(404, { error: "not_found" });
+  return userId ? await confirmUnsubscribe(userId, url.searchParams.get("sig") ?? "") : reply(404, { error: "not_found" });
 }
 
 /** The end-of-grade email, sent by the app for the signed-in grown-up. */
@@ -298,6 +319,10 @@ async function handleGrade(req: Request, childId: string): Promise<Response> {
 
 /** The weekly run (from the schedule, with the report key) or an end-of-grade email (from the app). */
 async function handlePost(req: Request): Promise<Response> {
+  if (req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) {
+    const form = new URLSearchParams(await req.text());
+    return await unsubscribe(form.get("u") ?? "", form.get("sig") ?? "");
+  }
   if (!RESEND_API_KEY || !REPORT_FROM || !REPORT_KEY) return reply(500, { error: "not_configured" });
   const body = (await req.json().catch(() => ({}))) as { kind?: string; child_id?: string };
   if (body.kind === "weekly") {

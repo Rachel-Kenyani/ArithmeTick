@@ -25,6 +25,7 @@ const ENTER = FadeInDown.springify()
 
 export default function SignupScreen() {
   const form = useCredentialsForm({
+    newPassword: true,
     submit: async (normalizedIdentifier, password) => {
       const result = await auth.signUp(normalizedIdentifier, password);
       if (!result.ok) return { identifier: result.message };

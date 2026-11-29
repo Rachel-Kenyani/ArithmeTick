@@ -1,8 +1,9 @@
-jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));
-
 import { choicesFor, columnTerms, columnTotals, digitsOf, nextStep } from "../place-value/columnsLogic";
 import { splitHundreds, nextAsk } from "../place-value/hundredsLogic";
 import { around, inside, plural, promptFor, sameSize } from "../place-value/packTensLogic";
+
+// Jest moves this above the imports when it runs, so the logic modules see the stand-in chart height.
+jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));
 
 describe("column addition logic", () => {
   it("splits numbers and totals each place with carries", () => {

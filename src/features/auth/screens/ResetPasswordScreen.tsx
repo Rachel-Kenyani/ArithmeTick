@@ -15,7 +15,7 @@ import { auth } from "@/services/auth";
 import { markPasswordUpdated } from "@/features/auth/utils/flash";
 import { ROUTES } from "@/constants/routes";
 import { actions, useAppState, useHydrated } from "@/state/store";
-import { confirmProblem, passwordProblem } from "@/features/auth/utils/validate";
+import { confirmProblem, newPasswordProblem } from "@/features/auth/utils/validate";
 import { colors } from "@/theme";
 
 interface Errors {
@@ -63,7 +63,7 @@ function ResetCard({ returning, onSaved }: Readonly<{ returning: boolean; onSave
   const onPasswordChange = (next: string) => {
     setPassword(next);
     setErrors((prev) => ({
-      password: prev.password && !passwordProblem(next) ? null : prev.password,
+      password: prev.password && !newPasswordProblem(next) ? null : prev.password,
       confirm: prev.confirm && confirm && !confirmProblem(next, confirm) ? null : prev.confirm,
     }));
   };
@@ -75,7 +75,7 @@ function ResetCard({ returning, onSaved }: Readonly<{ returning: boolean; onSave
 
   const onSubmit = () => {
     if (busy) return;
-    const passwordIssue = passwordProblem(password);
+    const passwordIssue = newPasswordProblem(password);
     const next: Errors = { password: passwordIssue, confirm: passwordIssue ? null : confirmProblem(password, confirm) };
     setErrors(next);
     if (next.password) return passwordRef.current?.focus();

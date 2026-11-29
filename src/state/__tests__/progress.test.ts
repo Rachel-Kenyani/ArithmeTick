@@ -1,7 +1,6 @@
 import { profileActions } from "@/state/actions/profiles";
 import { progressActions } from "@/state/actions/progress";
 import { DEFAULT_STATE, getSnapshot, setState } from "@/state/core";
-import { makeProfile } from "@/state/seed";
 
 beforeEach(() => {
   setState(() => DEFAULT_STATE);

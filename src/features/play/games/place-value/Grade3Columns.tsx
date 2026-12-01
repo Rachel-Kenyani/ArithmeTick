@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
@@ -16,6 +16,8 @@ import { Prompt, ReplayOrNext, TARGET, partStyles } from "./parts";
 import { sameSize } from "./packTensLogic";
 import { carriedInto, choicesFor, columnTerms, columnTotals, columnsClip, columnsPrompt, focusPlace, isCarriedInto, nextStep, writtenDigits, type ColumnsStep } from "./columnsLogic";
 
+/** Three rows of the smallest bottle tops (22) with their gaps, plus the tray's padding and border. */
+const TRAY_MIN_HEIGHT = 3 * 22 * 1.12 + 2 * 8 + 4;
 const DRAFT_VERSION = 2;
 const SOLVED_HANDOFF_MS = 1600;
 const CARRY_SHOW_MS = 900;
@@ -130,7 +132,7 @@ export default function Grade3Columns({ level = 0, a, b, item = "mango", waiting
 
 
   return (
-    <View style={styles.root} testID={`g3-columns-l${level}-${a}-${b}`}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.root} bounces={false} showsVerticalScrollIndicator={false} testID={`g3-columns-l${level}-${a}-${b}`}>
       <ColumnSum op="add" a={a} b={b} {...carryView(step, carryPhase, a, b)} focus={place} solved={step === "solved"} />
 
       <Prompt text={columnsPrompt(step, a, b)} clipId={columnsClip(step, 3, level)} waiting={waiting} silent={step === "solved"} />
@@ -156,7 +158,7 @@ export default function Grade3Columns({ level = 0, a, b, item = "mango", waiting
           </Animated.View>
         ) : null}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -187,7 +189,10 @@ function carryAskFor(step: ColumnsStep): "tens" | "hundreds" | null {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 10 },
-  trayRoom: { flex: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  scroll: { flex: 1, alignSelf: "stretch" },
+  root: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 10 },
+  // Room for three rows of the smallest bottle tops, so on a short phone they never spill over the text: the game
+  // scrolls a little instead.
+  trayRoom: { flex: 1, minHeight: TRAY_MIN_HEIGHT, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   actions: { minHeight: TARGET, alignItems: "center", justifyContent: "center" },
 });

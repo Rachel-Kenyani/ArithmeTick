@@ -44,7 +44,7 @@ export function failure(error: { message: string; code?: string } | null, fallba
     return { ok: false, message: "Too many codes sent for now. Please try again in a little while." };
   }
   if (/error sending .*email/i.test(error.message)) {
-    return { ok: false, message: "We couldn’t send the email code right now. Try Continue with Google, or try again later." };
+    return { ok: false, message: "We couldn’t send the email code right now. Please try again in a few minutes." };
   }
   if (error.code === "unexpected_failure" && /hook/i.test(error.message)) {
     return { ok: false, message: "We couldn’t text that number. It may be blocking promotional messages: on Safaricom, dial *456*9*5# and allow messages from AFRICASTKNG, then try again. Or use your email." };

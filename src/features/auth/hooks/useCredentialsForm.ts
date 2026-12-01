@@ -16,7 +16,8 @@ export function useCredentialsForm({
   newPassword = false,
 }: Readonly<{
   submit: (identifier: string, password: string) => Promise<Partial<Errors> | null>;
-  google: () => Promise<string | null>;
+  /** Google Sign-In, when it is on. GOOGLE: switched off for now, so the sign-in screens leave it out. */
+  google?: () => Promise<string | null>;
   /** Sign-up: the password is being chosen, so it must meet the strength rules. Login only checks the basics. */
   newPassword?: boolean;
 }>) {
@@ -53,7 +54,7 @@ export function useCredentialsForm({
   };
 
   const onGoogle = () => {
-    if (busy) return;
+    if (busy || !google) return;
     setBusy("google");
     void google().then((message) => {
       setBusy(null);

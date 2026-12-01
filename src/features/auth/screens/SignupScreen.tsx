@@ -14,9 +14,9 @@ import { actions } from "@/state/store";
 import { colors, fonts } from "@/theme";
 
 import CredentialFields from "../components/CredentialFields";
-import GoogleSignIn from "../components/GoogleSignIn";
+// GOOGLE: import GoogleSignIn from "../components/GoogleSignIn";
 import { useCredentialsForm } from "../hooks/useCredentialsForm";
-import { googleContinue } from "../utils/googleFlow";
+// GOOGLE: import { googleContinue } from "../utils/googleFlow";
 
 const ENTER = FadeInDown.springify()
   .stiffness(260)
@@ -33,14 +33,14 @@ export default function SignupScreen() {
       router.push(ROUTES.verify);
       return null;
     },
-    google: () => googleContinue(),
+    // GOOGLE: google: () => googleContinue(),
   });
   const {
     busy,
     errors,
     identifier,
     identifierRef,
-    onGoogle,
+    // GOOGLE: onGoogle,
     onIdentifierChange,
     onPasswordChange,
     onSubmit,
@@ -57,7 +57,8 @@ export default function SignupScreen() {
             subtitle="Secure setup takes less than a minute!"
           />
 
-          <GoogleSignIn busy={busy} onPress={onGoogle} />
+          {/* GOOGLE: Google Sign-In is off: Google's API policy says apps directed primarily at children should not use it. */}
+          {/* GOOGLE: <GoogleSignIn busy={busy} onPress={onGoogle} /> */}
 
           <CredentialFields
             identifierRef={identifierRef}

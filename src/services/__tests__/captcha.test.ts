@@ -1,4 +1,4 @@
-import { captchaPage, captchaToken, parseCaptchaMessage } from "@/services/captcha";
+import { captchaPageUrl, captchaToken, parseCaptchaMessage } from "@/services/captcha";
 
 describe("captcha", () => {
   it("asks for no token when no site key is set, as in local development", async () => {
@@ -13,11 +13,8 @@ describe("captcha", () => {
     expect(parseCaptchaMessage("not json")).toEqual({ type: "error", code: "bad_message" });
   });
 
-  it("puts the site key into the widget page as a safe string", () => {
-    const page = captchaPage('0x4AAA"</script>');
-    expect(page).toContain('sitekey: "0x4AAA\\"\\u003c/script>"');
-    expect(page.match(/<\/script>/g)).toHaveLength(2);
-    expect(page).toContain('appearance: "interaction-only"');
+  it("opens the website's widget page with the site key encoded in the address", () => {
+    expect(captchaPageUrl("0x4AAA&b=1")).toBe("https://arithmetick.rachelkenyani.com/turnstile?sitekey=0x4AAA%26b%3D1");
   });
 });
 

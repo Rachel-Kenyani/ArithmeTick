@@ -37,7 +37,7 @@ describe("failure messages", () => {
     ["weak_password", "", /too easy/],
     ["session_not_found", "", /expired/],
     ["over_email_send_rate_limit", "", /Too many codes/],
-    ["unexpected_failure", "Error sending confirmation email", /Continue with Google/],
+    ["unexpected_failure", "Error sending confirmation email", /try again in a few minutes/],
     ["unexpected_failure", "Unexpected status code returned from hook: 502", /promotional messages/],
   ])("explains %s %s", (code, message, expected) => {
     const result = failure({ code, message: message || code }, "fallback");

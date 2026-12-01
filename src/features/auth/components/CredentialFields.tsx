@@ -65,5 +65,6 @@ export default function CredentialFields({
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: 14 },
+  // 24 below the heading, as on the other sign-in screens. The Google button used to provide this space.
+  fields: { marginTop: 24, gap: 14 },
 });

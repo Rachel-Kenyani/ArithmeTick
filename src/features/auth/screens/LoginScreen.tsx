@@ -14,10 +14,10 @@ import { actions } from "@/state/store";
 import { colors, fonts } from "@/theme";
 
 import CredentialFields from "../components/CredentialFields";
-import GoogleSignIn from "../components/GoogleSignIn";
+// GOOGLE: import GoogleSignIn from "../components/GoogleSignIn";
 import PasswordUpdatedNote from "../components/PasswordUpdatedNote";
 import { useCredentialsForm } from "../hooks/useCredentialsForm";
-import { googleContinue } from "../utils/googleFlow";
+// GOOGLE: import { googleContinue } from "../utils/googleFlow";
 import { usePasswordUpdatedNote } from "../hooks/usePasswordUpdatedNote";
 
 const ENTER = FadeInDown.springify()
@@ -36,14 +36,14 @@ export default function LoginScreen() {
       router.push(ROUTES.profiles);
       return null;
     },
-    google: () => googleContinue(),
+    // GOOGLE: google: () => googleContinue(),
   });
   const {
     busy,
     errors,
     identifier,
     identifierRef,
-    onGoogle,
+    // GOOGLE: onGoogle,
     onIdentifierChange,
     onPasswordChange,
     onSubmit,
@@ -60,7 +60,8 @@ export default function LoginScreen() {
             subtitle={"Hello Parent! Happy to have you back!"}
           />
 
-          <GoogleSignIn busy={busy} onPress={onGoogle} />
+          {/* GOOGLE: Google Sign-In is off: Google's API policy says apps directed primarily at children should not use it. */}
+          {/* GOOGLE: <GoogleSignIn busy={busy} onPress={onGoogle} /> */}
 
           <CredentialFields
             identifierRef={identifierRef}

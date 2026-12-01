@@ -7,7 +7,7 @@ import { Platform } from "react-native";
  */
 export const TURNSTILE_SITE_KEY = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
-/** The page the widget runs on. Its hostname must be listed on the Turnstile widget in Cloudflare. */
+/** The website the widget page is on. Its hostname must be listed on the Turnstile widget in Cloudflare. */
 export const CAPTCHA_BASE_URL = "https://arithmetick.rachelkenyani.com";
 
 /** How long to wait for Turnstile while it works unseen. */
@@ -39,26 +39,12 @@ export function registerCaptchaHost(show: Host): () => void {
   };
 }
 
-/** The widget page for the web view: renders Turnstile and posts its result back to the app. */
-export function captchaPage(siteKey: string): string {
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=start&render=explicit" async defer></script>
-</head><body style="margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;background:transparent">
-<div id="widget"></div>
-<script>
-function post(message) { window.ReactNativeWebView.postMessage(JSON.stringify(message)); }
-function start() {
-  turnstile.render("#widget", {
-    sitekey: ${JSON.stringify(siteKey).replaceAll("<", "\\u003c")},
-    appearance: "interaction-only",
-    callback: function (token) { post({ type: "token", token: token }); },
-    "error-callback": function (code) { post({ type: "error", code: String(code) }); },
-    "expired-callback": function () { post({ type: "error", code: "expired" }); },
-    "before-interactive-callback": function () { post({ type: "show" }); },
-    "after-interactive-callback": function () { post({ type: "hide" }); }
-  });
-}
-</script></body></html>`;
+/**
+ * The website page that runs the widget for the web view and posts its result back to the app (the website's
+ * public/turnstile.html). iOS only lets Turnstile finish on a real page, not on HTML handed to the web view.
+ */
+export function captchaPageUrl(siteKey: string): string {
+  return `${CAPTCHA_BASE_URL}/turnstile?sitekey=${encodeURIComponent(siteKey)}`;
 }
 
 export type CaptchaMessage = { type: "token"; token: string } | { type: "error"; code: string } | { type: "show" } | { type: "hide" };

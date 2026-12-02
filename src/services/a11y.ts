@@ -37,6 +37,6 @@ export function answerAnnouncement(correct: boolean, answer: number): string {
 
 /** What a screen reader user hears when a level is finished. */
 export function levelDoneAnnouncement(starsEarned: number): string {
-  if (starsEarned <= 0) return "Level done! Well done.";
-  return `Level done! You earned ${starsEarned} ${starsEarned === 1 ? "star" : "stars"}.`;
+  if (starsEarned <= 0) return "Level done!";
+  return `Level done! You won ${starsEarned} ${starsEarned === 1 ? "star" : "stars"}.`;
 }

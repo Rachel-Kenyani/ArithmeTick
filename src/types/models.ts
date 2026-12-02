@@ -27,6 +27,8 @@ export interface ChildProfile {
   cleanSolves?: Partial<Record<Grade, number>>;
   helpedSolves?: number;
   cleanLevels?: string[];
+  /** The best stars won on each finished level, by key ("g1-l3"). A finished level with no entry counts as 3. */
+  levelStars?: Record<string, number>;
   replays?: number;
   daysPlayed?: string[];
   attempts?: AttemptLog[];

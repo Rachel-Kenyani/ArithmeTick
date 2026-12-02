@@ -7,9 +7,9 @@ describe("a11y", () => {
   });
 
   it("says how many stars a level earned", () => {
-    expect(levelDoneAnnouncement(1)).toBe("Level done! You earned 1 star.");
-    expect(levelDoneAnnouncement(3)).toBe("Level done! You earned 3 stars.");
-    expect(levelDoneAnnouncement(0)).toBe("Level done! Well done.");
+    expect(levelDoneAnnouncement(1)).toBe("Level done! You won 1 star.");
+    expect(levelDoneAnnouncement(3)).toBe("Level done! You won 3 stars.");
+    expect(levelDoneAnnouncement(0)).toBe("Level done!");
   });
 
   it("activates only on the activate action", () => {

@@ -108,6 +108,7 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
                 unlockLevel={unlockLevel}
                 onUnlockDone={handleUnlockDone}
                 onPlay={handlePlay}
+                levelStars={profile.levelStars}
               />
             </View>
           </View>

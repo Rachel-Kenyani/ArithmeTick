@@ -12,7 +12,7 @@ import { useCalmMotion } from "@/hooks/useCalm";
 
 export type { LevelNodeProps } from "@/features/home/components/level-node/types";
 
-export default function LevelNode({ level, status, size, x, y, side, pop = 0, onPlay }: Readonly<LevelNodeProps>) {
+export default function LevelNode({ level, status, stars, size, x, y, side, pop = 0, onPlay }: Readonly<LevelNodeProps>) {
   const reduceMotion = useCalmMotion();
   const isQuest = level.kind === "quest";
   const locked = status === "locked";
@@ -61,7 +61,7 @@ export default function LevelNode({ level, status, size, x, y, side, pop = 0, on
         style={StyleSheet.absoluteFill}
       >
         {status === "current" ? <CurrentRing left={coinLeft} width={platformW} height={platformH} radius={radius} reduceMotion={reduceMotion} /> : null}
-        {status === "done" ? <DoneStars height={platformH} big={big} /> : null}
+        {status === "done" ? <DoneStars height={platformH} big={big} earned={stars} /> : null}
 
         <LevelCoin
           level={level}

@@ -38,7 +38,8 @@ export default function AppTopBar({
         <View style={[styles.actions, { gap: roomy ? 8 : 6 }]}>
           <SoundToggle />
           <StarsPill stars={stars} onPress={onStarsPress} />
-          <TimePill secondsLeft={secondsLeft} paused={timePaused} />
+          {/* No timer when the grown-up turned the daily limit off. */}
+          {Number.isFinite(secondsLeft) ? <TimePill secondsLeft={secondsLeft} paused={timePaused} /> : null}
         </View>
       </Scaled>
     </View>

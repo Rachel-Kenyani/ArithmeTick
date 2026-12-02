@@ -82,7 +82,11 @@ export interface AppState {
   /** Each signed-out account's children, by account key, so one account never sees another's family. */
   families?: Record<string, ChildProfile[]>;
   activeProfileId: string | null;
-  screenTime: { day: string; usedSeconds: number };
+  /**
+   * Today's play time. Each child has their own daily limit, so time is counted per child in `byChild` (by profile id).
+   * `usedSeconds` is the old shared count, kept so older saved state still loads.
+   */
+  screenTime: { day: string; usedSeconds: number; byChild?: Record<string, number> };
   /** The family's daily play limit in minutes, set by a grown-up. Kept on this phone only, never saved with the account. */
   dailyLimitMinutes?: number;
   justUnlocked: { grade: Grade; level: number } | null;

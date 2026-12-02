@@ -3,10 +3,10 @@ import { DEFAULT_STATE, getSnapshot, setState, todayKey } from "@/state/core";
 import { secondsLeftToday } from "@/state/hooks";
 import { forAccount } from "@/state/mergeProfiles";
 import { makeProfile } from "@/state/seed";
-import { DAILY_LIMIT_CHOICES, DEFAULT_DAILY_LIMIT_MINUTES, dailyLimitSeconds, playedToday } from "@/types/domain";
+import { DAILY_LIMIT_CHOICES, DEFAULT_DAILY_LIMIT_MINUTES, NO_LIMIT, dailyLimitSeconds, playedToday } from "@/types/domain";
 
 beforeEach(() => {
-  setState(() => ({ ...DEFAULT_STATE, screenTime: { day: todayKey(), usedSeconds: 0 } }));
+  setState(() => ({ ...DEFAULT_STATE, activeProfileId: "a", screenTime: { day: todayKey(), usedSeconds: 0 } }));
 });
 
 const remaining = () => secondsLeftToday(getSnapshot());
@@ -31,7 +31,7 @@ describe("setDailyLimit", () => {
 
   it("ignores anything that isn't one of the choices", () => {
     screenTimeActions.setDailyLimit(25);
-    screenTimeActions.setDailyLimit(0);
+    screenTimeActions.setDailyLimit(-5);
     expect(getSnapshot().dailyLimitMinutes).toBeUndefined();
   });
 });
@@ -46,7 +46,7 @@ describe("time left today", () => {
   it("stops counting at the limit", () => {
     screenTimeActions.setDailyLimit(10);
     screenTimeActions.tickScreenTime(20 * 60);
-    expect(getSnapshot().screenTime.usedSeconds).toBe(10 * 60);
+    expect(getSnapshot().screenTime.byChild?.a).toBe(10 * 60);
     expect(remaining()).toBe(0);
   });
 
@@ -66,9 +66,29 @@ describe("time left today", () => {
 
   it("starts a new day with the full limit", () => {
     screenTimeActions.setDailyLimit(20);
-    setState((s) => ({ ...s, screenTime: { day: "2000-01-01", usedSeconds: 20 * 60 } }));
+    setState((s) => ({ ...s, screenTime: { day: "2000-01-01", usedSeconds: 0, byChild: { a: 20 * 60 } } }));
     screenTimeActions.ensureToday();
     expect(remaining()).toBe(20 * 60);
+  });
+});
+
+describe("each child's own limit", () => {
+  it("doesn't take one child's play from another", () => {
+    screenTimeActions.setDailyLimit(15);
+    screenTimeActions.tickScreenTime(10 * 60);
+    setState((s) => ({ ...s, activeProfileId: "b" }));
+    expect(remaining()).toBe(15 * 60);
+    setState((s) => ({ ...s, activeProfileId: "a" }));
+    expect(remaining()).toBe(5 * 60);
+  });
+});
+
+describe("no limit", () => {
+  it("never runs out when the grown-up turns the limit off", () => {
+    screenTimeActions.setDailyLimit(NO_LIMIT);
+    screenTimeActions.tickScreenTime(5 * 60 * 60);
+    expect(remaining()).toBe(Infinity);
+    expect(dailyLimitSeconds(NO_LIMIT)).toBe(Infinity);
   });
 });
 

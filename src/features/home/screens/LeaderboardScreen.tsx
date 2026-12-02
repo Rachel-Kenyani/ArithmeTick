@@ -38,7 +38,7 @@ export default function LeaderboardScreen() {
         <JourneyCard child={profile} />
         {!family && profiles.length < MAX_PROFILES ? (
           <HoldToConfirm
-            label="Grown-ups: add a child"
+            label="Parent area: add a child"
             hint={`Hold to add a brother or sister to share a family star goal with ${profile.name}.`}
             icon={<PlusIcon size={20} strokeWidth={2.4} color={colors.atPlum} />}
             onConfirm={() => router.push(ROUTES.addExplorer as never)}

@@ -6,28 +6,32 @@ import { ClockIcon } from "@/components/ui/icons";
 import { sfx } from "@/services/audio";
 import { actions, useAppState } from "@/state/store";
 import { colors, fonts } from "@/theme";
-import { DAILY_LIMIT_CHOICES, dailyLimitSeconds, playedToday } from "@/types/domain";
+import { DAILY_LIMIT_CHOICES, NO_LIMIT, dailyLimitSeconds } from "@/types/domain";
 
 /**
- * The family's daily play limit, chosen from a row of minute chips. It is shared by every child on this phone and
- * kept on the phone only. Already behind the gear's hold, so a tap changes it.
+ * The daily play limit, chosen from a row of minute chips or Off. Each child gets this much on their own, and it is kept
+ * on the phone only. Already behind the gear's hold, so a tap changes it.
  */
 export default function DailyLimitGroup() {
-  const { dailyLimitMinutes, screenTime } = useAppState();
+  const { dailyLimitMinutes } = useAppState();
   const limitSeconds = dailyLimitSeconds(dailyLimitMinutes);
-  const chosen = limitSeconds / 60;
+  const chosen = limitSeconds === Infinity ? NO_LIMIT : limitSeconds / 60;
 
   return (
     <SettingsGroup
       title="Daily play limit"
-      note={`Shared by every child on this phone. ${playedToday(screenTime.usedSeconds, limitSeconds)}. Lowering it below that ends play for today.`}
+      note="Each child gets this much play a day. Lowering it ends today's play for a child who has already played longer."
     >
       <View style={styles.row}>
         <View style={styles.head}>
           <ClockIcon size={22} strokeWidth={2.2} color={GROWN_UP.ink} />
           <Text style={styles.label}>Minutes a day</Text>
         </View>
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Daily play limit in minutes">
+        <View
+          style={styles.chips}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Daily play limit in minutes"
+        >
           {DAILY_LIMIT_CHOICES.map((minutes) => {
             const on = minutes === chosen;
             return (
@@ -35,15 +39,21 @@ export default function DailyLimitGroup() {
                 key={minutes}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={`${minutes} minutes`}
+                accessibilityLabel={minutes === NO_LIMIT ? "No limit" : `${minutes} minutes`}
                 onPress={() => {
                   sfx.click();
                   actions.setDailyLimit(minutes);
                 }}
                 hitSlop={4}
-                style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.chip,
+                  on && styles.chipOn,
+                  pressed && styles.pressed,
+                ]}
               >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{minutes}</Text>
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                  {minutes === NO_LIMIT ? "Off" : minutes}
+                </Text>
               </Pressable>
             );
           })}

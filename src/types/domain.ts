@@ -133,10 +133,12 @@ export const GRADE_META: Record<Grade, GradeMeta> = {
   },
 };
 
-/** The daily play limit a family starts with, in minutes. Grown-ups can change it on the Grown-ups page. */
+/** The daily play limit each child starts with, in minutes. Changed in the Parent area. */
 export const DEFAULT_DAILY_LIMIT_MINUTES = 15;
-/** The limits a grown-up can choose from, in minutes. */
-export const DAILY_LIMIT_CHOICES = [10, 15, 20, 30, 45, 60] as const;
+/** No daily limit: the grown-up chose "Off". */
+export const NO_LIMIT = 0;
+/** The limits a grown-up can choose from, in minutes, then Off. */
+export const DAILY_LIMIT_CHOICES = [10, 15, 20, 30, 45, 60, NO_LIMIT] as const;
 export const SCREEN_TIME_ENABLED = true;
 
 /** "6 of 15 minutes played today", rounded up so a started minute counts. */
@@ -146,8 +148,9 @@ export function playedToday(usedSeconds: number, limitSeconds: number): string {
 }
 
 
-/** The daily limit in seconds, falling back to the default for a missing or unknown setting. */
+/** The daily limit in seconds (Infinity when Off), falling back to the default for a missing or unknown setting. */
 export function dailyLimitSeconds(minutes: number | undefined): number {
+  if (minutes === NO_LIMIT) return Infinity;
   const valid = DAILY_LIMIT_CHOICES.some((m) => m === minutes) ? (minutes as number) : DEFAULT_DAILY_LIMIT_MINUTES;
   return valid * 60;
 }

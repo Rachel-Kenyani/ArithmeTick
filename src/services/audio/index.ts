@@ -3,7 +3,32 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-aud
 import { shouldPlay } from "@/services/audio/calmSounds";
 import { HOLD_STEPS, SFX_ASSETS, type SfxName } from "@/services/audio/sfxAssets";
 
+/**
+ * Sound-effect players kept ready, newest last. Android allows only so many audio players at once; with one per sound
+ * (29, including 10 hold ticks) Brijo's voice ran out of room after the first hold-to-confirm and went silent. Only the
+ * most recent few are kept, and the oldest is released when a new sound is needed.
+ */
 const players = new Map<SfxName, AudioPlayer>();
+const MAX_SFX_PLAYERS = 6;
+
+function playerFor(name: SfxName): AudioPlayer {
+  const cached = players.get(name);
+  if (cached) {
+    players.delete(name);
+    players.set(name, cached);
+    return cached;
+  }
+  while (players.size >= MAX_SFX_PLAYERS) {
+    const [oldest, player] = players.entries().next().value as [SfxName, AudioPlayer];
+    players.delete(oldest);
+    try {
+      player.remove();
+    } catch {}
+  }
+  const created = createAudioPlayer(SFX_ASSETS[name], { keepAudioSessionActive: true });
+  players.set(name, created);
+  return created;
+}
 let muted = false;
 let calm = false;
 
@@ -21,11 +46,7 @@ function play(name: SfxName) {
     void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
   }
   try {
-    let p = players.get(name);
-    if (!p) {
-      p = createAudioPlayer(SFX_ASSETS[name], { keepAudioSessionActive: true });
-      players.set(name, p);
-    }
+    const p = playerFor(name);
     void p.seekTo(0);
     p.play();
   } catch {

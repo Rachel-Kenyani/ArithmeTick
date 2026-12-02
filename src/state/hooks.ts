@@ -18,11 +18,12 @@ export function useActiveProfile(): ChildProfile | null {
   return s.profiles.find((p) => p.id === s.activeProfileId) ?? null;
 }
 
-/** Seconds of play left today under the family's daily limit. */
-export function secondsLeftToday(s: Pick<AppState, "dailyLimitMinutes" | "screenTime">): number {
+/** Seconds of play the child playing now has left today (Infinity with no limit). Each child has their own limit. */
+export function secondsLeftToday(s: Pick<AppState, "dailyLimitMinutes" | "screenTime" | "activeProfileId">): number {
   const limit = dailyLimitSeconds(s.dailyLimitMinutes);
-  if (!SCREEN_TIME_ENABLED) return limit;
-  return Math.max(0, limit - s.screenTime.usedSeconds);
+  if (!SCREEN_TIME_ENABLED || limit === Infinity) return limit;
+  const used = s.activeProfileId ? (s.screenTime.byChild?.[s.activeProfileId] ?? 0) : 0;
+  return Math.max(0, limit - used);
 }
 
 export function useScreenTimeRemaining(): number {

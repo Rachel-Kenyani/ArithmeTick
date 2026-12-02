@@ -49,7 +49,7 @@ describe("captcha with a site key", () => {
     await expect(Promise.all([captcha.captchaToken(), captcha.captchaToken()])).resolves.toEqual(["token-1", "token-2"]);
   });
 
-  it("fails clearly when the widget reports an error, and the next request still works", async () => {
+  it("tries once more after a one-off widget error, so a hiccup doesn't stop sign-up", async () => {
     const captcha = load();
     let first = true;
     captcha.registerCaptchaHost((request) => {
@@ -59,8 +59,33 @@ describe("captcha with a site key", () => {
         request.reject(new captcha.CaptchaError("110200"));
       } else request.resolve("ok");
     });
+    await expect(captcha.captchaToken()).resolves.toBe("ok");
+  });
+
+  it("fails clearly when the widget errors twice, and the next request still works", async () => {
+    const captcha = load();
+    let errors = 2;
+    captcha.registerCaptchaHost((request) => {
+      if (!request) return;
+      if (errors > 0) {
+        errors -= 1;
+        request.reject(new captcha.CaptchaError("110200"));
+      } else request.resolve("ok");
+    });
     await expect(captcha.captchaToken()).rejects.toThrow("110200");
     await expect(captcha.captchaToken()).resolves.toBe("ok");
+  });
+
+  it("doesn't retry when the person cancels", async () => {
+    const captcha = load();
+    let asked = 0;
+    captcha.registerCaptchaHost((request) => {
+      if (!request) return;
+      asked += 1;
+      request.reject(new captcha.CaptchaError("cancelled"));
+    });
+    await expect(captcha.captchaToken()).rejects.toThrow("cancelled");
+    expect(asked).toBe(1);
   });
 
   it("fails when no host is mounted", async () => {

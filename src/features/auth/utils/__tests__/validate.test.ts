@@ -1,4 +1,4 @@
-import { canChangeEmail, identifierProblem, newEmailProblem, maskIdentifier, newPasswordProblem, normalizeIdentifier, normalizePhone, passwordProblem } from "@/features/auth/utils/validate";
+import { canChangeEmail, identifierProblem, newEmailProblem, maskIdentifier, confirmProblem, newPasswordProblem, normalizeIdentifier, normalizePassword, normalizePhone, passwordProblem } from "@/features/auth/utils/validate";
 
 describe("normalizePhone", () => {
   it.each(["0710515773", "+254710515773", "254710515773", "0710 515 773", "00254710515773", "0110515773"])(
@@ -102,5 +102,23 @@ describe("newPasswordProblem", () => {
 
   it("leaves logging in to the basic check, so older passwords still work", () => {
     expect(passwordProblem("mangoesmangoes")).toBeNull();
+  });
+});
+
+describe("spaces in passwords", () => {
+  it("drops spaces before and after a password", () => {
+    expect(normalizePassword("  Brijo#2026 ")).toBe("Brijo#2026");
+    expect(newPasswordProblem(" Brijo#2026 ")).toBeNull();
+    expect(passwordProblem("        ")).toBe("Please enter a password.");
+  });
+
+  it("refuses spaces between letters or words in a new password", () => {
+    expect(newPasswordProblem("Brijo #2026")).toBe("Passwords can't have spaces.");
+    expect(newPasswordProblem("Brijo\t#2026")).toBe("Passwords can't have spaces.");
+  });
+
+  it("matches the confirmation once end spaces are dropped", () => {
+    expect(confirmProblem("Brijo#2026", "Brijo#2026 ")).toBeNull();
+    expect(confirmProblem("Brijo#2026", "Brijo#2027")).toBe("The two passwords don't match yet.");
   });
 });

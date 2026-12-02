@@ -19,7 +19,6 @@ import type { Grade } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
 export interface LevelCelebrationModalProps {
-  childName: string;
   treasure: StoryStop | null;
   treasureCount: number;
   open: boolean;
@@ -57,7 +56,6 @@ function heroSize(count: number): number {
 }
 
 function Body({
-  childName,
   treasure,
   treasureCount,
   questTask,
@@ -109,11 +107,8 @@ function Body({
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
       <Panel style={styles.panel}>
         <View style={styles.tag}>
-          <Text style={styles.tagText}>{`Level ${levelNumber} done`}</Text>
+          <Text style={styles.tagText} accessibilityRole="header">{`Level ${levelNumber} done`}</Text>
         </View>
-        <Text style={styles.title} accessibilityRole="header">
-          {`You did it, ${childName}!`}
-        </Text>
 
         {treasure ? (
           <View
@@ -188,14 +183,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.textSemiBold,
     fontSize: 13,
     color: colors.white,
-  },
-  title: {
-    fontFamily: fonts.textBold,
-    fontSize: 32,
-    lineHeight: 38,
-    color: colors.atTeal,
-    textAlign: "center",
-    marginTop: -6,
   },
   hero: {
     alignItems: "center",

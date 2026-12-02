@@ -15,7 +15,7 @@ import { auth } from "@/services/auth";
 import { markPasswordUpdated } from "@/features/auth/utils/flash";
 import { ROUTES } from "@/constants/routes";
 import { actions, useAppState, useHydrated } from "@/state/store";
-import { confirmProblem, newPasswordProblem } from "@/features/auth/utils/validate";
+import { confirmProblem, newPasswordProblem, normalizePassword } from "@/features/auth/utils/validate";
 import { colors } from "@/theme";
 
 interface Errors {
@@ -81,7 +81,7 @@ function ResetCard({ returning, onSaved }: Readonly<{ returning: boolean; onSave
     if (next.password) return passwordRef.current?.focus();
     if (next.confirm) return confirmRef.current?.focus();
     setBusy(true);
-    void auth.setNewPassword(password).then((result) => {
+    void auth.setNewPassword(normalizePassword(password)).then((result) => {
       if (!result.ok) {
         setErrors({ password: result.message, confirm: null });
         setBusy(false);

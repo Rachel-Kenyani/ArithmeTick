@@ -4,7 +4,6 @@ import Animated, {
   FadeIn,
   FadeOut,
   ReduceMotion,
-  ZoomIn,
 } from "react-native-reanimated";
 
 import BasketArt from "@/components/illustrations/BasketArt";
@@ -19,10 +18,6 @@ import { narration } from "@/services/voice/narration";
 import { colors, fonts } from "@/theme";
 import Divider from "@/components/ui/Divider";
 
-const POP = ZoomIn.springify()
-  .stiffness(300)
-  .damping(20)
-  .reduceMotion(ReduceMotion.System);
 const ITEM = 56;
 
 interface StoryIntroProps {
@@ -48,13 +43,13 @@ export default function StoryIntro({
   }, [line, grade, level]);
 
   return (
+    // No entering animation: on Android a stuck fade-in left this card invisible but still catching taps.
     <Animated.View
-      entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
       style={[StyleSheet.absoluteFill, styles.overlay]}
       accessibilityViewIsModal
     >
-      <Animated.View entering={POP} style={styles.card}>
+      <View style={styles.card}>
         <Panel style={styles.panel}>
           <View style={styles.top}>
             <BrijoMascot mood="talk" size={112} />
@@ -82,7 +77,7 @@ export default function StoryIntro({
             Let&apos;s go!
           </Button>
         </Panel>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }

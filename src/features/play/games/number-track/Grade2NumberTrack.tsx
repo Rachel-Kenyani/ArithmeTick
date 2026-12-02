@@ -59,7 +59,7 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
       });
       return nextHops;
     });
-    run.forEach((n, i) => schedule(() => narration.number(n), i * COUNT_STEP_MS));
+    narration.count(run);
     return run.length * COUNT_STEP_MS;
   };
 

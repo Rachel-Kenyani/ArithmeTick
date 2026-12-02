@@ -291,6 +291,13 @@ export const narration = {
   number(n: number) {
     say(String(n), [{ id: `num-${n}`, from: 0, to: 1 }]);
   },
+  /** Counts aloud, each number starting only when the one before has finished, so none is cut short. */
+  count(numbers: number[]) {
+    say(
+      numbers.join(" "),
+      numbers.map((n, i) => ({ id: `num-${n}`, from: i, to: i + 1 })),
+    );
+  },
   quest(
     story: string,
     steps: string,

@@ -150,7 +150,15 @@ export function captchaToken(): Promise<string | undefined> {
     });
     return token.finally(() => show(null));
   };
-  const result = queue.then(run, run);
+  // Turnstile has the odd one-off hiccup, so a widget error gets one fresh try before the person sees it. A timeout,
+  // a cancel or a missing host would only fail the same way again.
+  const NO_RETRY = new Set(["timeout", "cancelled", "no_host"]);
+  const runWithRetry = (): Promise<string> =>
+    run().catch((error: unknown) => {
+      if (error instanceof CaptchaError && !NO_RETRY.has(error.message)) return run();
+      throw error;
+    });
+  const result = queue.then(runWithRetry, runWithRetry);
   queue = result.catch(() => undefined);
   return result;
 }

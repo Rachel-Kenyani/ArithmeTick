@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { TextInputInstance } from "react-native";
 
-import { identifierProblem, newPasswordProblem, normalizeIdentifier, passwordProblem } from "@/features/auth/utils/validate";
+import { identifierProblem, newPasswordProblem, normalizeIdentifier, normalizePassword, passwordProblem } from "@/features/auth/utils/validate";
 
 interface Errors {
   identifier: string | null;
@@ -46,7 +46,7 @@ export function useCredentialsForm({
     if (next.identifier) return identifierRef.current?.focus();
     if (next.password) return passwordRef.current?.focus();
     setBusy("form");
-    void submit(normalizeIdentifier(identifier), password).then((problems) => {
+    void submit(normalizeIdentifier(identifier), normalizePassword(password)).then((problems) => {
       if (!problems) return;
       setErrors({ ...NO_ERRORS, ...problems });
       setBusy(null);

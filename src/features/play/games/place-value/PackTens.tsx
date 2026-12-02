@@ -10,7 +10,7 @@ import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Prompt, partStyles, type Bubble } from "./parts";
-import { clipFor, gridFor, inside, itemWord, promptFor, sameSize, type Step } from "./packTensLogic";
+import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, sameSize, type Step } from "./packTensLogic";
 import { Choices, LooseSlot, PackCrate } from "./PackTensParts";
 
 const DRAFT_VERSION = 1;
@@ -58,9 +58,13 @@ export default function PackTens({
     onDraft?.({ version: DRAFT_VERSION, misses });
   }, [onDraft, misses]);
 
+  /** Slots already in a crate, kept in step with every tap so a double tap or drag-and-tap can't count one item twice. */
+  const packedRef = useRef(new Set<number>());
+  const fillingRef = useRef(false);
+
   const pack = (slot: number) => {
     if (step !== "pack" || waiting || closingRef.current) return;
-    if (crateRef.current >= 10) return;
+    if (crateRef.current >= 10 || !claimSlot(packedRef.current, slot)) return;
     sfx.snap(crateRef.current);
     crateRef.current += 1;
     setPacked((prev) => (prev.includes(slot) ? prev : [...prev, slot]));
@@ -86,7 +90,10 @@ export default function PackTens({
     if (inCrate > 0) {
       closingRef.current = true;
       schedule(() => {
-        setPacked((prev) => prev.slice(0, prev.length - inCrate));
+        setPacked((prev) => {
+          prev.slice(prev.length - inCrate).forEach((slot) => packedRef.current.delete(slot));
+          return prev.slice(0, prev.length - inCrate);
+        });
         crateRef.current = 0;
         setInCrate(0);
         sfx.release();
@@ -106,7 +113,7 @@ export default function PackTens({
   };
 
   const autoFill = () => {
-    if (step !== "pack" || waiting || closingRef.current) return;
+    if (step !== "pack" || waiting || closingRef.current || fillingRef.current) return;
     if (!handFilled) {
       sfx.nudge();
       return;
@@ -116,7 +123,15 @@ export default function PackTens({
       .filter((i) => !packed.includes(i))
       .slice(0, need);
     if (next.length < need) return;
-    next.forEach((slot, k) => schedule(() => pack(slot), k * AUTO_STEP_MS));
+    fillingRef.current = true;
+    next.forEach((slot, k) =>
+      schedule(() => {
+        pack(slot);
+        if (k === next.length - 1) {
+          fillingRef.current = false;
+        }
+      }, k * AUTO_STEP_MS),
+    );
   };
 
   const looseKeys = () =>

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { CheckIcon, LockIcon } from "@/components/ui/icons";
+import { LockIcon } from "@/components/ui/icons";
 import FlyingLock from "@/features/home/components/level-node/FlyingLock";
 import QuestLeaf from "@/features/home/components/level-node/QuestLeaf";
 import SpringIn from "@/features/home/components/level-node/SpringIn";
@@ -9,7 +9,6 @@ import { ABOVE, FACE } from "@/features/home/components/level-node/constants";
 import { sharedStyles } from "@/features/home/components/level-node/sharedStyles";
 import type { LevelNodeProps } from "@/features/home/components/level-node/types";
 import type { LevelDef, LevelStatus } from "@/data/levels";
-import { colors } from "@/theme";
 
 export default function LevelCoin({
   level,
@@ -111,11 +110,6 @@ export default function LevelCoin({
         <QuestLeaf side={side} big={big} dimmed={locked} />
       ) : null}
 
-      {status === "done" ? (
-        <View style={styles.check}>
-          <CheckIcon size={17} strokeWidth={3.2} color={colors.white} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -133,18 +127,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 9,
     shadowOffset: { width: 0, height: 10 },
-  },
-  check: {
-    position: "absolute",
-    right: -6,
-    bottom: -4,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.jgTeal,
-    borderWidth: 3,
-    borderColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

@@ -60,7 +60,8 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
   const handlePlay = useCallback((level: LevelDef) => go(ROUTES.play(level.number)), [go]);
   const handleUnlockDone = useCallback(() => actions.clearJustUnlocked(), []);
 
-  const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleFocusY } = useMapAutoScroll(allDone);
+  const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleContentSizeChange, handleFocusY, handleUserScroll } =
+    useMapAutoScroll(allDone);
 
   const meta = GRADE_META[grade];
   const banner = (
@@ -92,6 +93,8 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           onLayout={handleRegionLayout}
+          onContentSizeChange={handleContentSizeChange}
+          onScrollBeginDrag={handleUserScroll}
           overScrollMode="never"
           bounces={false}
           showsVerticalScrollIndicator={false}

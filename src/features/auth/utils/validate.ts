@@ -58,7 +58,13 @@ export function identifierProblem(raw: string): string | null {
   // PHONE: return "Please use an email address or a phone number, e.g. 0723 456 767.";
 }
 
-export function passwordProblem(pw: string): string | null {
+/** Spaces typed before or after a password are dropped, on sign-up, reset and login alike, so all three agree. */
+export function normalizePassword(pw: string): string {
+  return pw.trim();
+}
+
+export function passwordProblem(typed: string): string | null {
+  const pw = normalizePassword(typed);
   if (!pw) return "Please enter a password.";
   if (pw.length < MIN_PASSWORD_LENGTH) return `Passwords need at least ${MIN_PASSWORD_LENGTH} characters.`;
   return null;
@@ -71,9 +77,11 @@ const PASSWORD_SYMBOLS = /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/;
  * For a new password (sign-up and reset), Supabase's rules: 8 characters with a lowercase letter, a capital letter, a
  * digit and a symbol. Logging in uses passwordProblem, so passwords made before these rules still work.
  */
-export function newPasswordProblem(pw: string): string | null {
-  const basic = passwordProblem(pw);
+export function newPasswordProblem(typed: string): string | null {
+  const basic = passwordProblem(typed);
   if (basic) return basic;
+  const pw = normalizePassword(typed);
+  if (/\s/.test(pw)) return "Passwords can't have spaces.";
   const missing = [
     /[a-z]/.test(pw) ? null : "a small letter",
     /[A-Z]/.test(pw) ? null : "a capital letter",
@@ -87,7 +95,7 @@ export function newPasswordProblem(pw: string): string | null {
 
 export function confirmProblem(pw: string, confirm: string): string | null {
   if (!confirm) return "Please type the password once more.";
-  if (confirm !== pw) return "The two passwords don't match yet.";
+  if (normalizePassword(confirm) !== normalizePassword(pw)) return "The two passwords don't match yet.";
   return null;
 }
 

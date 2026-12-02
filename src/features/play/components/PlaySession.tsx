@@ -91,7 +91,6 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
       {storyOpen && story ? <StoryIntro story={story} grade={level.grade} level={level.number} scene={sceneFor(story, level)} onStart={() => setStoryOpen(false)} /> : null}
 
       <LevelCelebrationModal
-        childName={profile.name}
         treasure={story}
         treasureCount={treasureCount(level)}
         questTask={level.kind === "quest" ? level.task : undefined}

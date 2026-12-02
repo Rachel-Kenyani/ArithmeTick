@@ -35,7 +35,7 @@ export default function GrownUpsGear() {
     <View style={styles.wrap}>
       <HoldToConfirm
         compact
-        label="Grown-ups: hold for 2 seconds to add a child, change settings or log out"
+        label="Parent area: hold for 2 seconds to add a child, change settings or log out"
         icon={
           <SettingsIcon size={24} strokeWidth={2.2} color={colors.atPlum} />
         }
@@ -57,7 +57,7 @@ export default function GrownUpsGear() {
           accessibilityLiveRegion="polite"
         >
           <Text style={styles.tipText}>
-            Grown-ups: hold the gear for 2 seconds to open settings.
+            Parent area: hold the gear for 2 seconds to open it.
           </Text>
         </Animated.View>
       ) : null}

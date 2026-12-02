@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   submit: { marginTop: 28 },
   legal: { marginTop: 14, fontFamily: fonts.textSemiBold, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: "center" },
   legalLink: { fontFamily: fonts.textBold, color: colors.jgPurple, textDecorationLine: "underline" },
-  link: { color: colors.jgPurple },
+  link: { color: colors.jgPurple, fontFamily: fonts.textBold },
   linkPressed: { color: "#6a3db8", textDecorationLine: "underline" },
   footer: {
     marginTop: 22,
@@ -135,10 +135,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  // Same size as the body text; the link stands out by weight and colour, not size.
   footerText: {
-    fontFamily: fonts.textBold,
-    fontSize: 18,
-    lineHeight: 24,
+    fontFamily: fonts.textSemiBold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.jgOutline,
     textAlign: "center",
   },

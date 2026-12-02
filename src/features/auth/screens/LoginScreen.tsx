@@ -142,8 +142,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: 2,
   },
-  forgotText: { fontSize: 18, fontFamily: fonts.textSemiBold },
-  link: { color: colors.jgPurple },
+  forgotText: { fontSize: 16, fontFamily: fonts.textBold },
+  link: { color: colors.jgPurple, fontFamily: fonts.textBold },
   linkPressed: { color: "#6a3db8", textDecorationLine: "underline" },
   submit: { marginTop: 16 },
   footer: {
@@ -153,10 +153,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  // Same size as the body text; the link stands out by weight and colour, not size.
   footerText: {
-    fontFamily: fonts.textBold,
-    fontSize: 18,
-    lineHeight: 24,
+    fontFamily: fonts.textSemiBold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.jgOutline,
     textAlign: "center",
   },

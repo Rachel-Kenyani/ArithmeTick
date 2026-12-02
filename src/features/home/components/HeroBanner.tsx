@@ -44,7 +44,7 @@ export default function HeroBanner({
           <Text accessibilityRole="header" style={styles.heroTitle} numberOfLines={2}>
             {title}
           </Text>
-          <Text style={styles.heroSub}>{subtitle}</Text>
+          {subtitle ? <Text style={styles.heroSub}>{subtitle}</Text> : null}
         </View>
       </View>
       {children}

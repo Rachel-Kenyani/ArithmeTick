@@ -185,7 +185,7 @@ function Hero({
   return (
     <HeroBanner
       title={`${name}'s Badges`}
-      subtitle={left === 0 ? "You won every badge!" : `${left} more to win`}
+      subtitle={left === 0 ? "You won every badge!" : ""}
       value={won}
       total={total}
       ringLabel={`${won} of ${total} badges won`}

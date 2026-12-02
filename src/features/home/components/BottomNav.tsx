@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 
 import Scaled from "@/components/ui/Scaled";
@@ -7,7 +7,9 @@ import { useUiScale } from "@/hooks/useUiScale";
 import { sfx } from "@/services/audio";
 
 import { ROUTES } from "@/constants/routes";
-import { colors } from "@/theme";
+import Avatar from "@/components/ui/Avatar";
+import { useActiveProfile } from "@/state/store";
+import { colors, fonts } from "@/theme";
 
 export type BottomTab = "map" | "badges" | "score" | "settings";
 
@@ -25,7 +27,7 @@ const TABS: {
     href: ROUTES.leaderboard,
     Icon: TrophyIcon,
   },
-  { key: "settings", label: "Settings", href: ROUTES.settings, Icon: SettingsIcon },
+  { key: "settings", label: "Me", href: ROUTES.settings, Icon: SettingsIcon },
 ];
 
 const IDLE_TILE = "rgba(0,111,104,0.1)";
@@ -48,6 +50,8 @@ export default function BottomNav({
 }>) {
   const scale = useUiScale();
   const { width } = useWindowDimensions();
+  // The "Me" tab shows the child's own animal, so it can't be mixed up with the grown-ups' gear.
+  const avatar = useActiveProfile()?.avatar;
   const barWidth = Math.min(width - 32, 528 * scale);
   return (
     <View accessibilityRole="tablist" style={[styles.bar, { width: barWidth, borderRadius: 22 * scale, padding: 8 * scale }]}>
@@ -81,7 +85,14 @@ export default function BottomNav({
                         },
                       ]}
                     >
-                      <Icon size={28} strokeWidth={selected ? 2.4 : 2.2} color={selected ? colors.white : colors.atTeal} />
+                      {key === "settings" && avatar ? (
+                        <Avatar kind={avatar} size={28} />
+                      ) : (
+                        <Icon size={26} strokeWidth={selected ? 2.4 : 2.2} color={selected ? colors.white : colors.atTeal} />
+                      )}
+                      <Text style={[styles.label, { color: selected ? colors.white : colors.atTeal }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                        {label}
+                      </Text>
                     </View>
                   </View>
                 );
@@ -120,8 +131,11 @@ const styles = StyleSheet.create({
   slab: { position: "absolute", left: 0, right: 0, bottom: 0, top: EDGE, borderRadius: 16 },
   face: {
     alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    gap: 2,
+    paddingTop: 7,
+    paddingBottom: 5,
+    paddingHorizontal: 6,
     borderRadius: 16,
   },
+  label: { fontFamily: fonts.textBold, fontSize: 13, lineHeight: 16 },
 });

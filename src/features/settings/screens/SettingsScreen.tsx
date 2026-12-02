@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { SPLASH_BACKGROUND } from "@/components/backdrops/SplashBackdrop";
@@ -6,33 +6,52 @@ import Panel from "@/components/ui/Panel";
 import ScreenHeading from "@/components/ui/ScreenHeading";
 import ScreenShell from "@/components/ui/ScreenShell";
 import TextField from "@/components/ui/TextField";
-import Button from "@/components/ui/Button";
 import { GROWN_UP, InfoIcon } from "@/components/ui/GrownUpNote";
 import HoldToConfirm from "@/components/ui/HoldToConfirm";
 import { CalmIcon, SmileIcon, SpeechIcon } from "@/components/ui/icons";
-import { ROUTES } from "@/constants/routes";
 import BottomNav, { navigateToTab } from "@/features/home/components/BottomNav";
 import MapTopBar from "@/features/home/components/MapTopBar";
 import AvatarPicker from "@/features/settings/components/AvatarPicker";
 import { useGuard } from "@/hooks/useGuard";
 import { useSound } from "@/hooks/useSoundSettings";
-import { actions, useActiveProfile } from "@/state/store";
+import { actions, getAppState, useActiveProfile } from "@/state/store";
 import type { AvatarKind } from "@/types/models";
 import { colors, fonts } from "@/theme";
+
+/** Saves a typed name the child left without pressing done, when it differs from what's stored. */
+function saveNameOnLeave(profileId: string, typed: string) {
+  const stored = getAppState().profiles.find((p) => p.id === profileId);
+  if (stored && typed.trim() && typed.trim() !== stored.name) {
+    actions.updateProfileAppearance(profileId, { name: typed, avatar: stored.avatar });
+  }
+}
 
 export default function SettingsScreen() {
   const ready = useGuard("profile");
   const profile = useActiveProfile();
   const [name, setName] = useState(profile?.name ?? "");
-  const [avatar, setAvatar] = useState<AvatarKind>(profile?.avatar ?? "owl");
-  const validName = name.trim().length > 0;
   const { voice } = useSound();
+
+  // Changes save as they happen, so leaving by a tab never loses them. The name saves when typing stops or the screen
+  // closes; an empty name is never saved, and the last good one stays.
+  const latestName = useRef(name);
+  useEffect(() => {
+    latestName.current = name;
+  }, [name]);
+  const profileId = profile?.id;
+  useEffect(
+    () => () => {
+      if (profileId) saveNameOnLeave(profileId, latestName.current);
+    },
+    [profileId],
+  );
 
   if (!ready || !profile) return null;
 
-  const save = () => {
-    actions.updateProfileAppearance(profile.id, { name, avatar });
-    navigateToTab(ROUTES.home);
+  const saveName = () => saveNameOnLeave(profile.id, name);
+  const pickAnimal = (avatar: AvatarKind) => {
+    const keep = name.trim() ? name : profile.name;
+    actions.updateProfileAppearance(profile.id, { name: keep, avatar });
   };
 
   return (
@@ -47,13 +66,12 @@ export default function SettingsScreen() {
         <ScreenHeading title="My Settings" />
         <View style={styles.section}>
           <Text style={styles.label}>Your name</Text>
-          <TextField label="Explorer name" value={name} onChangeText={setName} maxLength={24} autoCapitalize="words" icon={<SmileIcon size={24} strokeWidth={2.2} color={colors.atPurple} />} />
+          <TextField label="Explorer name" value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} returnKeyType="done" maxLength={24} autoCapitalize="words" icon={<SmileIcon size={24} strokeWidth={2.2} color={colors.atPurple} />} />
         </View>
         <View style={styles.section}>
           <Text style={styles.label}>Choose your animal</Text>
-          <AvatarPicker value={avatar} onChange={setAvatar} />
+          <AvatarPicker value={profile.avatar} onChange={pickAnimal} />
         </View>
-        <Button disabled={!validName} onPress={save}>Save</Button>
       </Panel>
       <Panel style={styles.grownUp}>
         <View style={styles.grownUpHead}>

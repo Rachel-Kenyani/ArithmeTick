@@ -1,12 +1,9 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
 
 import SplashBackdrop, { HOME_BACKGROUND } from "@/components/backdrops/SplashBackdrop";
 import Avatar from "@/components/ui/Avatar";
-import HoldToConfirm from "@/components/ui/HoldToConfirm";
 import Panel from "@/components/ui/Panel";
-import { LeafIcon, MapIcon, MedalIcon, PlusIcon, StarIcon } from "@/components/ui/icons";
-import { ROUTES } from "@/constants/routes";
+import { CalendarIcon, LeafIcon, MapIcon, MedalIcon, StarIcon } from "@/components/ui/icons";
 import { FAMILY_GOAL_STEP, PERSONAL_GOAL_STEP, journeyOf, starGoal, type StarGoal } from "@/data/family";
 import BottomNav, { navigateToTab } from "@/features/home/components/BottomNav";
 import HeroBanner, { HeroCallout } from "@/features/home/components/HeroBanner";
@@ -16,7 +13,7 @@ import { useActiveProfile, useAppState } from "@/state/store";
 import Scaled from "@/components/ui/Scaled";
 import { useUiScale } from "@/hooks/useUiScale";
 import { colors, fonts } from "@/theme";
-import { MAX_PROFILES, type ChildProfile } from "@/types/models";
+import type { ChildProfile } from "@/types/models";
 
 export default function LeaderboardScreen() {
   const scale = useUiScale();
@@ -36,14 +33,6 @@ export default function LeaderboardScreen() {
         <GoalHero goal={goal} family={family} name={profile.name} />
         {family ? <FamilyBoard profiles={profiles} activeId={profile.id} /> : null}
         <JourneyCard child={profile} />
-        {!family && profiles.length < MAX_PROFILES ? (
-          <HoldToConfirm
-            label="Parent area: add a child"
-            hint={`Hold to add a brother or sister to share a family star goal with ${profile.name}.`}
-            icon={<PlusIcon size={20} strokeWidth={2.4} color={colors.atPlum} />}
-            onConfirm={() => router.push(ROUTES.addExplorer as never)}
-          />
-        ) : null}
         </Scaled>
       </ScrollView>
       <BottomNav active="score" onNavigate={navigateToTab} />
@@ -132,11 +121,11 @@ function JourneyCard({ child }: Readonly<{ child: ChildProfile }>) {
     { id: "levels", Icon: MapIcon, tint: colors.atTeal, value: `${j.levelsDone}/${j.levels}`, label: `Grade ${child.grade} levels` },
     { id: "badges", Icon: MedalIcon, tint: colors.atPurple, value: `${j.badgesWon}/${j.badges}`, label: "Badges won" },
     { id: "quests", Icon: LeafIcon, tint: "#4f7d17", value: String(j.questsDone), label: "Move & Play done" },
-    { id: "days", Icon: StarIcon, tint: "#d9a400", value: String(j.daysPlayed), label: j.daysPlayed === 1 ? "Day played" : "Days played" },
+    { id: "days", Icon: CalendarIcon, tint: "#b07f00", value: String(j.daysPlayed), label: j.daysPlayed === 1 ? "Day played" : "Days played" },
   ];
   return (
     <Panel style={styles.card}>
-      <CardHead title={`${child.name}'s journey`} note={`Grade ${child.grade}`} count={`${j.levelsDone}/${j.levels}`} />
+      <CardHead title={`${child.name}'s journey`} />
       <View style={styles.tiles}>
         {tiles.map((t) => (
           <View key={t.id} style={styles.tile} accessible accessibilityLabel={`${t.label}: ${t.value}`}>

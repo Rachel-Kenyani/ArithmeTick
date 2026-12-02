@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { SPLASH_BACKGROUND } from "@/components/backdrops/SplashBackdrop";
 import { GROWN_UP } from "@/components/ui/GrownUpNote";
@@ -8,7 +8,7 @@ import HoldToConfirm from "@/components/ui/HoldToConfirm";
 import Panel from "@/components/ui/Panel";
 import ScreenHeading from "@/components/ui/ScreenHeading";
 import ScreenShell from "@/components/ui/ScreenShell";
-import { TrashIcon } from "@/components/ui/icons";
+import { CloseIcon, TrashIcon } from "@/components/ui/icons";
 import { ROUTES } from "@/constants/routes";
 import { useGuard } from "@/hooks/useGuard";
 import { auth } from "@/services/auth";
@@ -16,10 +16,20 @@ import { signOutOfGoogle } from "@/services/googleAuth";
 import { actions, useAppState } from "@/state/store";
 import { colors, fonts } from "@/theme";
 
-function whatIsLost(names: readonly string[]): string {
-  if (names.length === 0) return "The account and its sign-in.";
-  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-  return `${who}: names, animals, stars, badges and progress in every grade.`;
+/** One short line per thing that goes, so a parent can check the list at a glance. */
+function whatIsLost(identifier: string, names: readonly string[]): string[] {
+  return [`Account ${identifier}`, ...names.map((name) => `${name}'s stars and progress`), "Weekly report data"];
+}
+
+function LostItem({ text }: Readonly<{ text: string }>) {
+  return (
+    <View style={styles.item}>
+      <View style={styles.cross}>
+        <CloseIcon size={12} strokeWidth={3} color={colors.danger} />
+      </View>
+      <Text style={styles.body}>{text}</Text>
+    </View>
+  );
 }
 
 /** The last step before deleting the account: says exactly what is lost, then a 2-second hold on the red button. */
@@ -50,11 +60,13 @@ export default function DeleteAccountScreen() {
   return (
     <ScreenShell backgroundImage={SPLASH_BACKGROUND} back={ROUTES.account}>
       <Panel style={styles.panel}>
-        <ScreenHeading title="Delete Account" subtitle={account.name ?? account.identifier} />
-        <Text style={styles.label}>What will be deleted</Text>
-        <Text style={styles.body}>{whatIsLost(profiles.map((p) => p.name))}</Text>
-        <Text style={styles.body}>Any weekly report summaries we keep, and your sign-in.</Text>
-        <Text style={styles.warning}>This can’t be undone. To play again, you would need to sign up again.</Text>
+        <ScreenHeading title="Delete Account?" />
+        <View style={styles.list} accessibilityRole="list" accessibilityLabel="Will be deleted">
+          {whatIsLost(account.identifier, profiles.map((p) => p.name)).map((text) => (
+            <LostItem key={text} text={text} />
+          ))}
+        </View>
+        <Text style={styles.warning}>This can’t be undone.</Text>
         {error ? (
           <Text style={styles.warning} accessibilityRole="alert">
             {error}
@@ -65,8 +77,7 @@ export default function DeleteAccountScreen() {
         ) : (
           <HoldToConfirm
             tone="danger"
-            label="Delete everything"
-            hint="Hold for 2 seconds."
+            label="Hold to delete"
             icon={<TrashIcon size={20} strokeWidth={2.4} color={colors.white} />}
             onConfirm={remove}
           />
@@ -78,7 +89,9 @@ export default function DeleteAccountScreen() {
 
 const styles = StyleSheet.create({
   panel: { gap: 12 },
-  label: { fontFamily: fonts.textBold, fontSize: 13, letterSpacing: 1, textTransform: "uppercase", color: GROWN_UP.ink },
-  body: { fontFamily: fonts.textSemiBold, fontSize: 16, lineHeight: 22, color: GROWN_UP.ink },
+  list: { gap: 10, marginVertical: 4 },
+  item: { flexDirection: "row", alignItems: "center", gap: 10 },
+  cross: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#fbe1e1", alignItems: "center", justifyContent: "center" },
+  body: { flex: 1, fontFamily: fonts.textBold, fontSize: 16, lineHeight: 22, color: GROWN_UP.ink },
   warning: { fontFamily: fonts.textBold, fontSize: 16, lineHeight: 22, color: colors.danger },
 });

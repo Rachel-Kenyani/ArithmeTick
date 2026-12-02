@@ -41,8 +41,8 @@ export default function ReportsGroup({ account, family }: Readonly<{ account: Ac
         title="Email reports"
         note={
           on
-            ? "Every Sunday evening, and when a child finishes a grade. Turning this off deletes what we keep for reports."
-            : "A Sunday email with each child's levels, stars, skills and a game to try at home. To send it, we keep their first names, grades, levels, stars and skills on our server."
+            ? "Sent on Sundays and when a child finishes a grade. Turning it off deletes what we keep."
+            : "A Sunday email about each child. To send it, we keep their first names, grades and progress on our server."
         }
       >
         <SettingsRow

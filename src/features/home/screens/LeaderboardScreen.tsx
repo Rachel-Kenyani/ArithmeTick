@@ -73,16 +73,18 @@ function GoalHero({ goal, family, name }: Readonly<{ goal: StarGoal; family: boo
   );
 }
 
-function CardHead({ title, note, count }: Readonly<{ title: string; note: string; count: string }>) {
+function CardHead({ title, note, count }: Readonly<{ title: string; note?: string; count?: string }>) {
   return (
     <View style={styles.cardHead}>
       <View style={styles.cardTitles}>
         <Text accessibilityRole="header" style={styles.cardTitle}>{title}</Text>
-        <Text style={styles.cardNote}>{note}</Text>
+        {note ? <Text style={styles.cardNote}>{note}</Text> : null}
       </View>
-      <View style={styles.countChip}>
-        <Text style={styles.countText}>{count}</Text>
-      </View>
+      {count ? (
+        <View style={styles.countChip}>
+          <Text style={styles.countText}>{count}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -95,7 +97,7 @@ function reachedLine(reached: number): string {
 function FamilyBoard({ profiles, activeId }: Readonly<{ profiles: readonly ChildProfile[]; activeId: string }>) {
   return (
     <Panel style={styles.card}>
-      <CardHead title="Our explorers" note="Every star counts for the family" count={`${profiles.length}`} />
+      <CardHead title="Our explorers" />
       <View style={styles.list}>
         {profiles.map((p) => {
           const you = p.id === activeId;

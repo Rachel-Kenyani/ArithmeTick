@@ -19,8 +19,8 @@ export default function DailyLimitGroup() {
 
   return (
     <SettingsGroup
-      title="Daily play limit"
-      note="Each child gets this much play a day. Lowering it ends today's play for a child who has already played longer."
+      title="Play time"
+      note="For each child, every day."
     >
       <View style={styles.row}>
         <View style={styles.head}>

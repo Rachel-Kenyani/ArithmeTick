@@ -20,10 +20,10 @@ import {
   GrownUpStepArt,
 } from "@/components/illustrations/QuestStepArt";
 import Button from "@/components/ui/Button";
-import GrownUpNote, { GROWN_UP } from "@/components/ui/GrownUpNote";
+import { GROWN_UP, InfoIcon } from "@/components/ui/GrownUpNote";
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import SpokenText from "@/components/ui/SpokenText";
 import { SpeechIcon } from "@/components/ui/icons";
-import HoldToConfirm from "@/components/ui/HoldToConfirm";
 import { CapFace } from "@/features/play/games/ten-frame/components/CapFace";
 import { sfx } from "@/services/audio";
 import { narration, wordsOf } from "@/services/voice/narration";
@@ -215,14 +215,25 @@ export default function PhysicalQuestOverlay({
       wordsOf(story).length +
       stepTexts.slice(0, i).reduce((n, t) => n + wordsOf(t).length, 0),
   );
-  const [checking, setChecking] = useState(false);
   const [sum, setSum] = useState(newSum);
+  const [missed, setMissed] = useState(false);
   const doneRef = useRef(false);
+  const shake = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
 
   const pick = (choice: number) => {
     if (doneRef.current) return;
     if (choice !== sum.a * sum.b) {
       sfx.nudge();
+      shake.set(
+        withSequence(
+          withTiming(-8, { duration: 50, reduceMotion: ReduceMotion.System }),
+          withTiming(8, { duration: 70, reduceMotion: ReduceMotion.System }),
+          withTiming(-5, { duration: 60, reduceMotion: ReduceMotion.System }),
+          withTiming(0, { duration: 50, reduceMotion: ReduceMotion.System }),
+        ),
+      );
+      setMissed(true);
       setSum(newSum());
       return;
     }
@@ -327,33 +338,28 @@ export default function PhysicalQuestOverlay({
         Repeat
       </Button>
 
-      {checking ? (
-        <GrownUpNote>
-          <View style={styles.check} accessibilityLiveRegion="polite">
-            <Text
-              style={styles.checkTitle}
-            >{`Grown-up check: what is ${sum.a} × ${sum.b}?`}</Text>
-            <View style={styles.choices}>
-              {sum.choices.map((c) => (
-                <Pressable
-                  key={c}
-                  onPress={() => pick(c)}
-                  style={styles.choice}
-                  accessibilityRole="button"
-                  accessibilityLabel={String(c)}
-                >
-                  <Text style={styles.choiceText}>{c}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        </GrownUpNote>
-      ) : (
-        <HoldToConfirm
-          label="Grown-up: hold when done"
-          onConfirm={() => setChecking(true)}
-        />
-      )}
+      <View style={styles.zone} accessibilityLiveRegion="polite">
+        <View style={styles.zoneHead}>
+          <InfoIcon size={18} />
+          <Text style={styles.zoneLabel}>For grown-ups</Text>
+        </View>
+        <Text style={styles.checkTitle}>
+          {missed ? `Try this one: ${sum.a} × ${sum.b}` : `Done? Tap ${sum.a} × ${sum.b}`}
+        </Text>
+        <Animated.View style={[styles.choices, shakeStyle]}>
+          {sum.choices.map((c) => (
+            <Pressable
+              key={c}
+              onPress={() => pick(c)}
+              style={({ pressed }) => [styles.choice, pressed && styles.choicePressed]}
+              accessibilityRole="button"
+              accessibilityLabel={String(c)}
+            >
+              <Text style={styles.choiceText}>{c}</Text>
+            </Pressable>
+          ))}
+        </Animated.View>
+      </View>
     </ScrollView>
   );
 }
@@ -454,7 +460,11 @@ const styles = StyleSheet.create({
     color: colors.atInk,
     flexShrink: 1,
   },
-  check: { gap: 10, alignItems: "center" },
+  // The grown-up part sits apart from the child's steps: a dashed plum line, the info icon and plum text.
+  zone: { gap: 10, alignItems: "center", marginTop: 4, paddingTop: 14, borderTopWidth: 2, borderStyle: "dashed", borderColor: GROWN_UP.border },
+  zoneHead: { flexDirection: "row", alignItems: "center", gap: 6 },
+  zoneLabel: { fontFamily: fonts.textBold, fontSize: 15, color: GROWN_UP.ink },
+  choicePressed: { backgroundColor: GROWN_UP.bg },
   checkTitle: {
     fontFamily: fonts.textBold,
     fontSize: 18,

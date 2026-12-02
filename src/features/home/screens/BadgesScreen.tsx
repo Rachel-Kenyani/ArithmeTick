@@ -22,7 +22,7 @@ import SplashBackdrop, {
 } from "@/components/backdrops/SplashBackdrop";
 import Button from "@/components/ui/Button";
 import Panel from "@/components/ui/Panel";
-import { CheckIcon, LockIcon } from "@/components/ui/icons";
+import { CheckIcon } from "@/components/ui/icons";
 import { BADGES, type BadgeDef, type BadgeTone } from "@/data/badges";
 import BottomNav, { navigateToTab } from "@/features/home/components/BottomNav";
 import HeroBanner, { HeroCallout } from "@/features/home/components/HeroBanner";
@@ -141,7 +141,7 @@ export default function BadgesScreen() {
                   style={[styles.segmentText, on ? styles.segmentTextOn : null]}
                   numberOfLines={1}
                 >
-                  {`${t.label} · ${t.badges.filter(isEarned).length}/${t.badges.length}`}
+                  {t.label}
                 </Text>
               </Pressable>
             );
@@ -149,16 +149,6 @@ export default function BadgesScreen() {
         </View>
         <Animated.View key={tab} entering={entering}>
           <Section
-            title={
-              tab === "grade"
-                ? `Grade ${profile.grade} badges`
-                : "Everyday badges"
-            }
-            note={
-              tab === "grade"
-                ? "One for each stop on the map"
-                : "Win these in any grade"
-            }
             badges={shown.badges}
             isEarned={isEarned}
             onOpen={setOpen}
@@ -214,32 +204,16 @@ function Hero({
 }
 
 function Section({
-  title,
-  note,
   badges,
   isEarned,
   onOpen,
 }: Readonly<{
-  title: string;
-  note?: string;
   badges: readonly BadgeDef[];
   isEarned: (b: BadgeDef) => boolean;
   onOpen: (b: BadgeDef) => void;
 }>) {
-  const won = badges.filter(isEarned).length;
   return (
     <Panel style={styles.card}>
-      <View style={styles.sectionHead}>
-        <View style={styles.sectionTitles}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>
-            {title}
-          </Text>
-          {note ? <Text style={styles.sectionNote}>{note}</Text> : null}
-        </View>
-        <View style={styles.countChip}>
-          <Text style={styles.countText}>{`${won}/${badges.length}`}</Text>
-        </View>
-      </View>
       <View style={styles.grid}>
         {badges.map((b) => (
           <Tile key={b.id} badge={b} won={isEarned(b)} onOpen={onOpen} />
@@ -263,13 +237,11 @@ function Tile({
     >
       <View pointerEvents="none">
         <BadgeMedallion badge={badge} earned={won} size={MEDAL} />
-        <View style={[styles.tag, won ? styles.tagWon : styles.tagLocked]}>
-          {won ? (
+        {won ? (
+          <View style={[styles.tag, styles.tagWon]}>
             <CheckIcon size={14} color={colors.atInk} strokeWidth={3.2} />
-          ) : (
-            <LockIcon size={13} color={colors.white} strokeWidth={2.6} />
-          )}
-        </View>
+          </View>
+        ) : null}
       </View>
       <Text
         style={[styles.name, won ? null : styles.nameLocked]}
@@ -303,11 +275,6 @@ function BadgePopup({
         <View style={styles.medalStage}>
           {won ? <Rays color={tone} /> : null}
           <BadgeMedallion badge={badge} earned={won} size={140} />
-          {won ? null : (
-            <View style={styles.bigLock}>
-              <LockIcon size={26} color={colors.white} strokeWidth={2.4} />
-            </View>
-          )}
         </View>
         <Text style={styles.sheetTitle}>{badge.name}</Text>
         <View
@@ -390,34 +357,6 @@ const styles = StyleSheet.create({
   },
   segmentTextOn: { color: colors.white },
   card: { width: "100%", alignItems: "stretch", gap: 14, paddingVertical: 18 },
-  sectionHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  sectionTitles: { flexShrink: 1, gap: 2 },
-  sectionTitle: {
-    fontFamily: fonts.textBold,
-    fontSize: 21,
-    color: colors.atTeal,
-  },
-  sectionNote: {
-    fontFamily: fonts.textSemiBold,
-    fontSize: 14,
-    color: "#5b6664",
-  },
-  countChip: {
-    borderRadius: 999,
-    backgroundColor: colors.atYellowSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  countText: {
-    fontFamily: fonts.textBold,
-    fontSize: 16,
-    color: colors.atInk,
-  },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 18 },
   tile: { width: "33.33%", alignItems: "center", gap: 6 },
   tag: {
@@ -433,7 +372,6 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
   },
   tagWon: { backgroundColor: colors.jgSun },
-  tagLocked: { backgroundColor: colors.locked },
   name: {
     fontFamily: fonts.textBold,
     fontSize: 14,
@@ -470,17 +408,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rays: { position: "absolute", top: -10, left: 0 },
-  bigLock: {
-    position: "absolute",
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.locked,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: colors.white,
-  },
   sheetTitle: {
     fontFamily: fonts.textBold,
     fontSize: 26,

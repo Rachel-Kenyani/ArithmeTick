@@ -43,8 +43,8 @@ function AccountHeader({ account }: Readonly<{ account: Account }>) {
 
 /**
  * The grown-ups' settings, reached by holding the gear on the family screen. That hold is the parent check, so the
- * rows here are ordinary taps, laid out as grouped lists. Logging out asks first, and deleting the account has its own
- * confirmation screen.
+ * rows here are ordinary taps. Each section is one heading and one box; a box has at most one note under it, and only
+ * where a parent needs it to decide. Logging out asks first, and deleting the account has its own screen.
  */
 export default function AccountScreen() {
   const ready = useGuard("account");
@@ -66,7 +66,7 @@ export default function AccountScreen() {
       <Panel style={styles.panel}>
         <AccountHeader account={account} />
 
-        <SettingsGroup title="Family">
+        <SettingsGroup title={`Family · ${profiles.length} of ${MAX_PROFILES}`}>
           {profiles.map((child) => (
             <SettingsRow
               key={child.id}
@@ -77,67 +77,55 @@ export default function AccountScreen() {
               onPress={() => router.push(ROUTES.removeChild(child.id) as never)}
             />
           ))}
-        </SettingsGroup>
-        {profiles.length < MAX_PROFILES ? (
-          <SettingsGroup>
+          {profiles.length < MAX_PROFILES ? (
             <SettingsRow
+              key="add"
               label="Add a child"
-              hint="Up to 4 explorers in one family."
               icon={<PlusIcon size={22} strokeWidth={2.4} color={GROWN_UP.ink} />}
               opens
               onPress={() => router.push(ROUTES.addExplorer as never)}
             />
-          </SettingsGroup>
-        ) : null}
+          ) : null}
+        </SettingsGroup>
 
         <DailyLimitGroup />
 
         <ReportsGroup account={account} family={profiles} />
 
-        <SettingsGroup title="Help">
+        <SettingsGroup title="Account">
+          {canChangeEmail(account) ? (
+            <SettingsRow
+              key="email"
+              label="Change email"
+              icon={<MailIcon size={22} strokeWidth={2.2} color={GROWN_UP.ink} />}
+              opens
+              onPress={() => router.push(ROUTES.changeEmail as never)}
+            />
+          ) : null}
           <SettingsRow
-            label="Report a problem"
-            hint="Something didn’t work, was hard to use, or could be better."
+            key="logout"
+            label="Log out"
+            icon={<LogoutIcon size={22} strokeWidth={2.2} color={GROWN_UP.ink} />}
+            onPress={logOut}
+          />
+          <SettingsRow
+            key="delete"
+            tone="danger"
+            label="Delete account"
+            icon={<TrashIcon size={22} strokeWidth={2.2} color={colors.danger} />}
+            opens
+            onPress={() => router.push(ROUTES.deleteAccount as never)}
+          />
+        </SettingsGroup>
+
+        <SettingsGroup>
+          <SettingsRow
+            label="Submit feedback"
             icon={<SpeechIcon size={22} strokeWidth={2.2} color={GROWN_UP.ink} />}
             opens
             onPress={() => router.push(ROUTES.reportProblem as never)}
           />
         </SettingsGroup>
-
-        <View style={styles.cards}>
-          <Text style={styles.heading} accessibilityRole="header">
-            Account
-          </Text>
-          {canChangeEmail(account) ? (
-            <SettingsGroup>
-              <SettingsRow
-                label="Change email"
-                hint="Log in with a different email. Progress stays."
-                icon={<MailIcon size={22} strokeWidth={2.2} color={GROWN_UP.ink} />}
-                opens
-                onPress={() => router.push(ROUTES.changeEmail as never)}
-              />
-            </SettingsGroup>
-          ) : null}
-          <SettingsGroup>
-            <SettingsRow
-              label="Log out"
-              hint="Progress is saved with your account."
-              icon={<LogoutIcon size={22} strokeWidth={2.2} color={GROWN_UP.ink} />}
-              onPress={logOut}
-            />
-          </SettingsGroup>
-          <SettingsGroup>
-            <SettingsRow
-              tone="danger"
-              label="Delete account"
-              hint="Removes the account and every child's progress."
-              icon={<TrashIcon size={22} strokeWidth={2.2} color={colors.danger} />}
-              opens
-              onPress={() => router.push(ROUTES.deleteAccount as never)}
-            />
-          </SettingsGroup>
-        </View>
       </Panel>
     </ScreenShell>
   );
@@ -160,6 +148,4 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, gap: 2 },
   name: { fontFamily: fonts.textBold, fontSize: 19, color: GROWN_UP.ink },
   email: { fontFamily: fonts.textSemiBold, fontSize: 14, color: colors.muted },
-  cards: { gap: 10 },
-  heading: { fontFamily: fonts.textBold, fontSize: 13, letterSpacing: 1, textTransform: "uppercase", color: GROWN_UP.ink, paddingHorizontal: 6 },
 });

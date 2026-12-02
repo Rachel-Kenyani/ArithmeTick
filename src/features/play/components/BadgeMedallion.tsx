@@ -25,7 +25,7 @@ export default function BadgeMedallion({ badge, earned = true, size = 96, style 
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={earned ? badge.name : `${badge.name} (locked)`}
+      accessibilityLabel={earned ? badge.name : `${badge.name}, not won yet`}
       style={[
         styles.medal,
         {
@@ -33,12 +33,13 @@ export default function BadgeMedallion({ badge, earned = true, size = 96, style 
           height: size,
           borderRadius: size / 2,
           borderWidth: Math.max(2, size * 0.08),
-          borderColor: earned ? RING[badge.tone] : "#b9c4c2",
+          borderColor: RING[badge.tone],
         },
+        earned ? null : styles.goal,
         style,
       ]}
     >
-      <View style={{ opacity: earned ? 1 : 0.2 }}>
+      <View style={{ opacity: earned ? 1 : 0.4 }}>
         <BadgeArt id={badge.id} size={size * 0.62} />
       </View>
     </View>
@@ -47,4 +48,6 @@ export default function BadgeMedallion({ badge, earned = true, size = 96, style 
 
 const styles = StyleSheet.create({
   medal: { backgroundColor: colors.atCream, alignItems: "center", justifyContent: "center" },
+  // A badge not won yet is a goal, not a locked door: its own colour, a dashed ring and a faded picture.
+  goal: { backgroundColor: colors.white, borderStyle: "dashed" },
 });

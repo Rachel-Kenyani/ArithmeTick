@@ -4,7 +4,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import LevelNode from "@/features/home/components/level-node/LevelNode";
 import MapFinishFlag from "@/features/home/components/level-map/MapFinishFlag";
 import MapTrail from "@/features/home/components/level-map/MapTrail";
-import SparkleBurst from "@/features/home/components/level-map/SparkleBurst";
+import CapBurst from "@/components/celebration/CapBurst";
 import { clamp, computeLayout } from "@/features/home/components/level-map/computeLayout";
 import { useReportFocus } from "@/features/home/components/level-map/useReportFocus";
 import { useUnlockSequence } from "@/features/home/components/level-map/useUnlockSequence";
@@ -88,12 +88,7 @@ export default function LevelMap({ levels, completed, regionHeight, onFocusY, un
           })}
 
           {unlock && unlock.phase !== "waiting" && !reduceMotion ? (
-            <SparkleBurst
-              key="burst"
-              x={layout.nodes[unlock.level - 1].x}
-              y={layout.nodes[unlock.level - 1].y}
-              radius={layout.currentNode * 0.85}
-            />
+            <CapBurst key="burst" size={layout.currentNode * 3} at={layout.nodes[unlock.level - 1]} />
           ) : null}
         </>
       ) : null}

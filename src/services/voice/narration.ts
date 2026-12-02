@@ -2,7 +2,7 @@ import { createAudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 
 import {
-  OPENERS,
+  GREETING,
   VOICE_CLIPS,
   VOICE_WORDS,
   levelClip,
@@ -29,8 +29,6 @@ let run = 0;
 let spoken: SpokenRange | null = null;
 const listeners = new Set<(range: SpokenRange | null) => void>();
 
-const pick = (ids: readonly string[]) =>
-  ids[Math.floor(Math.random() * ids.length)];
 export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 
 function publish(range: SpokenRange | null) {
@@ -274,24 +272,15 @@ export const narration = {
     say(
       text,
       [
-        { id: pick(OPENERS), from: 0, to: 0 },
+        // Only the first level of a grade gets a greeting; the rest go straight to the instruction.
+        ...(level === 1 ? [{ id: GREETING, from: 0, to: 0 }] : []),
         { id: levelClip(grade, level, "ask"), from: 0, to: wordsOf(text).length },
       ],
       force,
     );
   },
-  done(
-    line: string,
-    cheer: { id: string; text: string },
-    grade: number,
-    level: number,
-  ) {
-    const split = wordsOf(line).length;
-    const text = `${line} ${cheer.text}`;
-    say(text, [
-      { id: levelClip(grade, level, "done"), from: 0, to: split },
-      { id: cheer.id, from: split, to: wordsOf(text).length },
-    ]);
+  done(line: string, grade: number, level: number) {
+    say(line, [{ id: levelClip(grade, level, "done"), from: 0, to: wordsOf(line).length }]);
   },
   prompt(text: string, clipId: string) {
     say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }]);

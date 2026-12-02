@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import {
@@ -14,7 +14,6 @@ import Panel from "@/components/ui/Panel";
 import SpokenText from "@/components/ui/SpokenText";
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
-import { CHEERS } from "@/services/voice/voiceClips";
 import type { BadgeDef } from "@/data/badges";
 import type { Grade } from "@/types/domain";
 import { colors, fonts } from "@/theme";
@@ -81,21 +80,19 @@ function Body({
   }, []);
 
   const missionLine = treasure ? treasure.done(treasureCount) : null;
-  const [cheer] = useState(
-    () => CHEERS[Math.floor(Math.random() * CHEERS.length)],
-  );
-  const doneLine = missionLine ? `${missionLine} ${cheer.text}` : null;
+  // Brijo says only the line recorded for this level. A separate cheer clip in another tone sounded stitched on.
+  const doneLine = missionLine;
   useEffect(() => {
     if (!missionLine) return;
     const timer = setTimeout(
-      () => narration.done(missionLine, cheer, grade, levelNumber),
+      () => narration.done(missionLine, grade, levelNumber),
       700,
     );
     return () => {
       clearTimeout(timer);
       narration.stop();
     };
-  }, [missionLine, cheer, grade, levelNumber]);
+  }, [missionLine, grade, levelNumber]);
 
   const claim = () => {
     if (claimedRef.current) return;

@@ -1,6 +1,6 @@
 import { choicesFor, columnTerms, columnTotals, digitsOf, nextStep } from "../place-value/columnsLogic";
 import { splitHundreds, nextAsk } from "../place-value/hundredsLogic";
-import { around, inside, plural, promptFor, sameSize } from "../place-value/packTensLogic";
+import { around, claimSlot, inside, plural, promptFor, sameSize } from "../place-value/packTensLogic";
 
 // Jest moves this above the imports when it runs, so the logic modules see the stand-in chart height.
 jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));
@@ -62,5 +62,15 @@ describe("hundreds and tens logic", () => {
     expect(promptFor("pack", false, 2, 3, 23)).toContain("tomato");
     expect(promptFor("pack", true, 2, 3, 23)).toContain("full crate");
     expect(promptFor("solved", false, 2, 3, 23)).toBe("2 full crates and 3 left over make 23!");
+  });
+});
+
+describe("claimSlot", () => {
+  it("packs each loose item once, so a double tap can't fill a crate with fewer than ten", () => {
+    const packed = new Set<number>();
+    expect(claimSlot(packed, 3)).toBe(true);
+    expect(claimSlot(packed, 3)).toBe(false);
+    expect(claimSlot(packed, 4)).toBe(true);
+    expect([...packed]).toEqual([3, 4]);
   });
 });

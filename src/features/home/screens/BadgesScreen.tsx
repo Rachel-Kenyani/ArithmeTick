@@ -280,7 +280,7 @@ function BadgePopup({
         <View
           style={[styles.ribbon, { backgroundColor: won ? tone : "#e3e9e8" }]}
         >
-          <Text style={styles.ribbonText}>
+          <Text style={[styles.ribbonText, won && tone !== TONE.yellow ? styles.ribbonTextOnTone : null]}>
             {won ? "You won this!" : "Not won yet"}
           </Text>
         </View>
@@ -415,7 +415,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   ribbon: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 5 },
-  ribbonText: { fontFamily: fonts.textBold, fontSize: 15, color: "#5b6664" },
+  ribbonText: { fontFamily: fonts.textBold, fontSize: 15, color: colors.atInk },
+  ribbonTextOnTone: { color: colors.white },
   about: {
     fontFamily: fonts.textBold,
     fontSize: 18,

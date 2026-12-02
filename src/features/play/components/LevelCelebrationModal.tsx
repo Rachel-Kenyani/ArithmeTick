@@ -30,7 +30,6 @@ export interface LevelCelebrationModalProps {
   questTask?: string;
   badge: BadgeDef | null;
   starsEarned: number;
-  starsTotal: number;
   reduced: boolean;
   onHighFive?: () => void;
   nextLabel: string;
@@ -65,7 +64,6 @@ function Body({
   levelNumber,
   badge,
   starsEarned,
-  starsTotal,
   reduced,
   nextLabel,
   onHighFive,
@@ -140,7 +138,6 @@ function Body({
         <View style={styles.rewards}>
           <RewardStars
             earned={starsEarned}
-            total={starsTotal}
             reduced={reduced}
           />
           {badge ? (

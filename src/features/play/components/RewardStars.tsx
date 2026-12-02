@@ -10,7 +10,7 @@ const FIRST_MS = 350;
 const STEP_MS = 320;
 const STAR_IDS = ["s1", "s2", "s3"] as const;
 
-export default function RewardStars({ earned, total, reduced }: Readonly<{ earned: number; total: number; reduced: boolean }>) {
+export default function RewardStars({ earned, reduced }: Readonly<{ earned: number; reduced: boolean }>) {
   const count = Math.min(earned, STAR_IDS.length);
   const replay = count === 0;
   const [shown, setShown] = useState(reduced ? count : 0);
@@ -26,9 +26,8 @@ export default function RewardStars({ earned, total, reduced }: Readonly<{ earne
     return () => timers.forEach(clearTimeout);
   }, [count, reduced]);
 
-  const spoken = replay
-    ? `You already won these stars. You have ${total} stars.`
-    : `You won ${earned} ${earned === 1 ? "star" : "stars"}. You have ${total} stars now.`;
+  // Only this level's stars: the counter in the top bar keeps the child's running total.
+  const spoken = replay ? "You already won these stars." : `You won ${earned} ${earned === 1 ? "star" : "stars"}.`;
   return (
     <View style={styles.wrap} accessible accessibilityLabel={spoken}>
       <View style={styles.row}>
@@ -45,10 +44,6 @@ export default function RewardStars({ earned, total, reduced }: Readonly<{ earne
         ))}
       </View>
       {replay ? <Text style={styles.note}>You already won these stars!</Text> : null}
-      <View style={styles.totalPill}>
-        <StarIcon size={20} fill="#ffd54a" stroke="#1b1b1b" strokeWidth={1.7} />
-        <Text style={styles.totalText}>{total - count + shown}</Text>
-      </View>
     </View>
   );
 }
@@ -57,16 +52,5 @@ const styles = StyleSheet.create({
   wrap: { alignItems: "center", gap: 10 },
   row: { flexDirection: "row", gap: 8 },
   slot: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
-  totalPill: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    backgroundColor: colors.atPurple,
-    paddingLeft: 10,
-    paddingRight: 14,
-  },
   note: { fontFamily: fonts.textSemiBold, fontSize: 18, color: colors.atTeal, textAlign: "center" },
-  totalText: { fontFamily: fonts.textBold, fontSize: 18, color: colors.white, fontVariant: ["tabular-nums"] },
 });

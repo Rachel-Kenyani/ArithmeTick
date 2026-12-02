@@ -192,7 +192,7 @@ function Hero({
     >
       {next ? (
         <HeroCallout
-          label="NEXT UP"
+          label="Next up"
           title={next.name}
           detail={next.how}
           onPress={() => onNext(next)}

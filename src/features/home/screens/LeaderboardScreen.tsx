@@ -53,7 +53,7 @@ function GoalHero({ goal, family, name }: Readonly<{ goal: StarGoal; family: boo
       ringLabel={`${goal.stars} of ${goal.goal} stars`}
     >
       <HeroCallout
-        label={family ? "OUR FAMILY STAR GOAL" : "MY STAR GOAL"}
+        label={family ? "Our family star goal" : "My star goal"}
         title={reachedLine(goal.reached)}
         detail={`A new goal every ${family ? FAMILY_GOAL_STEP : PERSONAL_GOAL_STEP} stars`}
         accessibilityLabel={`${reachedLine(goal.reached)}. A new goal every ${family ? FAMILY_GOAL_STEP : PERSONAL_GOAL_STEP} stars`}

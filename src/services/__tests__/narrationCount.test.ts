@@ -25,6 +25,13 @@ jest.mock("expo-audio", () => ({
     return player;
   }),
 }));
+// The recordings are gitignored, so CI has none; this stand-in list lets the test run anywhere.
+jest.mock("@/services/voice/voiceClips", () => ({
+  VOICE_CLIPS: { "num-50": 50, "num-49": 49, "num-48": 48 },
+  VOICE_WORDS: {},
+  GREETING: "opener-2",
+  levelClip: (grade: number, level: number, part: string) => `g${grade}-l${String(level).padStart(2, "0")}-${part}`,
+}));
 jest.mock("expo-speech", () => ({ speak: jest.fn(), stop: jest.fn(() => Promise.resolve()) }));
 
 describe("narration.count", () => {

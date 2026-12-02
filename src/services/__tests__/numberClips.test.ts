@@ -8,7 +8,10 @@ const SPOKEN = [
   ...Array.from({ length: 10 }, (_, i) => 130 + i * 10), // grade 3 counting on in tens
 ];
 
-describe("number clips", () => {
+// The recordings are gitignored, so this only runs where they are, such as the machine that builds the app.
+const hasRecordings = Object.keys(VOICE_CLIPS).length > 0;
+
+(hasRecordings ? describe : describe.skip)("number clips", () => {
   it.each(SPOKEN)("has a recording for %i", (n) => {
     expect(VOICE_CLIPS[`num-${n}`]).toBeDefined();
   });

@@ -14,7 +14,7 @@ export const REPORT_KINDS: readonly { id: ReportKind; label: string }[] = [
 ];
 
 export const MESSAGE_MAX = 2000;
-export const REPORT_EMAIL = "rachelkenyani@gmail.com";
+export const REPORT_EMAIL = "hello@arithmetick.rachelkenyani.com";
 
 export interface ProblemReport {
   kind: ReportKind;

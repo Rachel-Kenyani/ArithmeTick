@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     minHeight: 48,
     justifyContent: "center",
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
     paddingHorizontal: 2,
   },
   forgotText: { fontSize: 16, fontFamily: fonts.textBold },

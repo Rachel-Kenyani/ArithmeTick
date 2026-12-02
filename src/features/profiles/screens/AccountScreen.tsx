@@ -73,6 +73,8 @@ export default function AccountScreen() {
               label={child.name}
               icon={<Avatar kind={child.avatar} size={32} />}
               value={`Grade ${child.grade}`}
+              opens
+              onPress={() => router.push(ROUTES.removeChild(child.id) as never)}
             />
           ))}
         </SettingsGroup>

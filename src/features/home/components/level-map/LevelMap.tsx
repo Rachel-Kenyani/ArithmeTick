@@ -19,9 +19,11 @@ export interface LevelMapProps {
   unlockLevel: number | null;
   onUnlockDone: () => void;
   onPlay: (level: LevelDef) => void;
+  /** Best stars per finished level, by key ("g1-l3"). */
+  levelStars?: Record<string, number>;
 }
 
-export default function LevelMap({ levels, completed, regionHeight, onFocusY, unlockLevel, onUnlockDone, onPlay }: Readonly<LevelMapProps>) {
+export default function LevelMap({ levels, completed, regionHeight, onFocusY, unlockLevel, onUnlockDone, onPlay, levelStars }: Readonly<LevelMapProps>) {
   const reduceMotion = useCalmMotion();
   const [boxWidth, setBoxWidth] = useState(0);
   const count = levels.length;
@@ -74,6 +76,7 @@ export default function LevelMap({ levels, completed, regionHeight, onFocusY, un
                 key={level.number}
                 level={level}
                 status={status}
+                stars={levelStars?.[`g${level.grade}-l${level.number}`]}
                 size={status === "current" ? layout.currentNode : layout.node}
                 x={p.x}
                 y={p.y}

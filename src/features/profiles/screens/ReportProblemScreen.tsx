@@ -73,7 +73,7 @@ export default function ReportProblemScreen() {
     return (
       <ScreenShell backgroundImage={SPLASH_BACKGROUND} back={ROUTES.account}>
         <Panel style={styles.panel}>
-          <ScreenHeading title="Thank You!" subtitle="We read every report, and it helps us make ArithmeTick work for more children." />
+          <ScreenHeading title="Thank You!" subtitle="We read every report and reply to your account email if we need to." />
           <Button onPress={() => router.replace(ROUTES.account as never)}>Back to Parent Area</Button>
         </Panel>
       </ScreenShell>
@@ -83,7 +83,7 @@ export default function ReportProblemScreen() {
   return (
     <ScreenShell backgroundImage={SPLASH_BACKGROUND} back={ROUTES.account}>
       <Panel style={styles.panel}>
-        <ScreenHeading title="Report a Problem" subtitle="Tell us what went wrong or what was hard. We read every report." />
+        <ScreenHeading title="Report a Problem" subtitle="Tell us what went wrong or what was hard. We reply to your account email." />
 
         <View style={styles.block}>
           <Text style={styles.label}>What kind?</Text>

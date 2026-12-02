@@ -26,6 +26,23 @@ export const progressSync = {
     }
   },
 
+  /**
+   * Deletes one child's saved progress and weekly-report summary from the account, so they don't come back on the next
+   * sign-in. Returns whether it worked; the phone only removes the child once this has.
+   */
+  async remove(childId: string): Promise<boolean> {
+    if (!isAuthConfigured) return true;
+    try {
+      const userId = await signedInUserId();
+      if (!userId) return false;
+      const progress = await supabase().from("child_progress").delete().eq("user_id", userId).eq("child_id", childId);
+      const reports = await supabase().from("child_reports").delete().eq("user_id", userId).eq("child_id", childId);
+      return !progress.error && !reports.error;
+    } catch {
+      return false;
+    }
+  },
+
   /** Saves every child in the family. Returns whether it worked. */
   async save(profiles: readonly ChildProfile[]): Promise<boolean> {
     if (!isAuthConfigured || profiles.length === 0) return false;

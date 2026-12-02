@@ -102,6 +102,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
         isQuest={isQuest}
         badge={completion?.newBadges[0] ?? null}
         starsEarned={completion?.starsEarned ?? 0}
+        bestStars={completion?.bestStars ?? 0}
         nextLabel={levelNumber >= levelCount(level.grade) ? "Back to map" : "Next level"}
         reduced={reduced}
         onHighFive={handleHighFive}

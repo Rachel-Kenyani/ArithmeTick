@@ -30,6 +30,14 @@ function mergeAttempts(a: readonly AttemptLog[] = [], b: readonly AttemptLog[] =
  * most stars, every badge, and every answer. The name, animal and settings come from whichever copy was edited last.
  * Unfinished boards stay with the phone they were left on (`local`).
  */
+/** The higher value for every key in either record. */
+function maxPerKey(a: Record<string, number> | undefined, b: Record<string, number> | undefined): Record<string, number> | undefined {
+  if (!a && !b) return undefined;
+  const out: Record<string, number> = { ...a };
+  for (const [key, value] of Object.entries(b ?? {})) out[key] = Math.max(out[key] ?? 0, value);
+  return out;
+}
+
 export function mergeProfile(local: ChildProfile, remote: ChildProfile): ChildProfile {
   const identity = (remote.editedAt ?? 0) > (local.editedAt ?? 0) ? remote : local;
   return {
@@ -50,6 +58,7 @@ export function mergeProfile(local: ChildProfile, remote: ChildProfile): ChildPr
     cleanSolves: maxPerGrade(local.cleanSolves, remote.cleanSolves),
     helpedSolves: Math.max(local.helpedSolves ?? 0, remote.helpedSolves ?? 0),
     cleanLevels: unionOf(local.cleanLevels, remote.cleanLevels),
+    levelStars: maxPerKey(local.levelStars, remote.levelStars),
     replays: Math.max(local.replays ?? 0, remote.replays ?? 0),
     daysPlayed: unionOf(local.daysPlayed, remote.daysPlayed).slice(-MAX_DAYS),
     attempts: mergeAttempts(local.attempts, remote.attempts),

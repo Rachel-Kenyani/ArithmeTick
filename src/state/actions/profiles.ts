@@ -20,6 +20,20 @@ export const profileActions = {
     return profile;
   },
 
+  /** Removes a child from this phone, with their play time today. The account copy is deleted first (progressSync). */
+  removeProfile(id: string) {
+    setState((s) => {
+      if (!s.profiles.some((p) => p.id === id)) return s;
+      const { [id]: _gone, ...byChild } = s.screenTime.byChild ?? {};
+      return {
+        ...s,
+        profiles: s.profiles.filter((p) => p.id !== id),
+        activeProfileId: s.activeProfileId === id ? null : s.activeProfileId,
+        screenTime: { ...s.screenTime, byChild },
+      };
+    });
+  },
+
   selectProfile(id: string) {
     setState((s) => (s.profiles.some((p) => p.id === id) ? { ...s, activeProfileId: id } : s));
   },

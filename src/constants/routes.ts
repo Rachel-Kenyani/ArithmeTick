@@ -13,6 +13,7 @@ export const ROUTES = {
   settings: "/settings",
   account: "/account",
   deleteAccount: "/delete-account",
+  removeChild: (id: string) => `/remove-child?id=${encodeURIComponent(id)}` as const,
   changeEmail: "/change-email",
   reportProblem: "/report-problem",
   badges: "/badges",

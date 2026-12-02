@@ -90,3 +90,16 @@ describe("progressActions", () => {
     expect(getSnapshot().profiles[0].highFives).toBe(1);
   });
 });
+
+describe("removing a child", () => {
+  it("removes only that child, and clears them as the player", () => {
+    const a = profileActions.addProfile({ name: "Amani", grade: 1 });
+    const b = profileActions.addProfile({ name: "Tessa", grade: 2 });
+    if (!a || !b) throw new Error("profiles not added");
+    profileActions.selectProfile(a.id);
+    profileActions.removeProfile(a.id);
+    const s = getSnapshot();
+    expect(s.profiles.map((p) => p.name)).toEqual(["Tessa"]);
+    expect(s.activeProfileId).toBeNull();
+  });
+});

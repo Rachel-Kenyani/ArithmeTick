@@ -33,9 +33,11 @@ function AccountHeader({ account }: Readonly<{ account: Account }>) {
         <Text style={styles.name} numberOfLines={1} ellipsizeMode="middle">
           {shown}
         </Text>
-        <Text style={styles.email} numberOfLines={1} ellipsizeMode="middle">
-          {account.name ? account.identifier : "Signed in"}
-        </Text>
+        {account.name ? (
+          <Text style={styles.email} numberOfLines={1} ellipsizeMode="middle">
+            {account.identifier}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

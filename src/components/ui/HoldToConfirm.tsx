@@ -48,6 +48,8 @@ export default function HoldToConfirm({ label, icon, onConfirm, holdMs = 2000, t
     progress.set(withTiming(0, { duration: 200 }));
   };
 
+  // A switch is always a full-width, left-aligned row, so its on/off state shows whether or not it has a hint line.
+  const asRow = hint !== undefined || switchOn !== undefined;
   return (
     <Pressable
       onPressIn={start}
@@ -57,15 +59,15 @@ export default function HoldToConfirm({ label, icon, onConfirm, holdMs = 2000, t
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
       accessibilityHint={`Press and hold for ${Math.round(holdMs / 1000)} seconds`}
       {...activateProps(confirm)}
-      style={[styles.pill, tone === "danger" && styles.dangerPill, compact && styles.compact, hint ? styles.row : null, surface === "card" && styles.onCard]}
+      style={[styles.pill, tone === "danger" && styles.dangerPill, compact && styles.compact, asRow ? styles.row : null, surface === "card" && styles.onCard]}
     >
       <Animated.View style={[styles.fill, tone === "danger" && styles.dangerFill, fillStyle]} />
-      {hint ? (
+      {asRow ? (
         <View style={styles.rowContent}>
           <View style={[styles.badge, tone === "danger" && styles.dangerBadge]}>{icon ?? <InfoIcon />}</View>
           <View style={styles.rowText}>
             <Text style={[styles.rowLabel, tone === "danger" && styles.dangerLabel]}>{label}</Text>
-            <Text style={[styles.rowHint, tone === "danger" && styles.dangerHint]}>{hint}</Text>
+            {hint ? <Text style={[styles.rowHint, tone === "danger" && styles.dangerHint]}>{hint}</Text> : null}
           </View>
           {switchOn === undefined ? null : (
             <View

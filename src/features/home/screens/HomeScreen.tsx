@@ -134,6 +134,7 @@ const styles = StyleSheet.create({
   shell: { flex: 1, minHeight: 0 },
   header: { zIndex: 20, flexShrink: 0 },
   scroll: { flex: 1, minHeight: 0 },
-  scrollContent: { flexGrow: 1 },
+  // Room under the first stop, so its label never sits half hidden behind the tab bar.
+  scrollContent: { flexGrow: 1, paddingBottom: 28 },
   section: { flexGrow: 1, width: "100%", maxWidth: 512, alignSelf: "center", justifyContent: "flex-end" },
 });

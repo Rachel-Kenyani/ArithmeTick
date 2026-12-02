@@ -1,6 +1,11 @@
+/**
+ * Play time left, written so it can't be mistaken for a clock time: "15 min", or "40 sec" in the last minute.
+ * Minutes round up, so the pill never shows "0 min" while there is still time.
+ */
 export function formatLeft(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if (s < 60) return `${s} sec`;
+  return `${Math.ceil(s / 60)} min`;
 }
 
 function plural(count: number, unit: string) {

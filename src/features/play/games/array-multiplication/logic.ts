@@ -1,3 +1,5 @@
+import type { LevelDraft } from "@/types/domain";
+
 export const MAX_ROWS = 5;
 export const MAX_COLS = 6;
 const DEFAULT_ROWS = 3;
@@ -81,3 +83,26 @@ export const showLine = (pz: Puzzle) => `Here are ${pz.rows} rows of ${pz.cols} 
 
 export const askLine = (pz: Puzzle) => `How many seeds? ${pz.rows} × ${pz.cols} = ?`;
 export const recountLine = (pz: Puzzle) => `Count the rows again: ${skipCount(pz)}. How many seeds?`;
+
+export type ArrayPhase = "build" | "show" | "locked" | "answer" | "solved";
+
+/** What Brijo says when a phase begins; the other phases are silent or speak through a miss line. */
+export function boardLine(phase: ArrayPhase, pz: Puzzle, tag: string): { text: string; clip: string } | null {
+  if (phase === "build") return { text: `Build ${pz.rows} rows of ${pz.cols}. Drag the corner, then tap Done.`, clip: `${tag}-build` };
+  if (phase === "answer") return { text: askLine(pz), clip: `${tag}-how` };
+  return null;
+}
+
+/** Restores a saved round: back to the answer step if the array was already built, else the half-built dimensions. */
+export function resumeArray(draft: LevelDraft | undefined): { answering: boolean; dims: Dims } {
+  const dims = {
+    rows: Math.min(MAX_ROWS, Math.max(1, Math.round(draft?.rows ?? 1))),
+    cols: Math.min(MAX_COLS, Math.max(1, Math.round(draft?.cols ?? 1))),
+  };
+  return { answering: draft?.regrouping === true, dims };
+}
+
+/** Size of one seed cell: as big as fits the stage, kept between 26 and 72. */
+export function buildPitch(stageW: number, stageH: number, skipW: number): number {
+  return Math.floor(Math.max(26, Math.min(72, (stageW - skipW) / MAX_COLS, stageH / MAX_ROWS)));
+}

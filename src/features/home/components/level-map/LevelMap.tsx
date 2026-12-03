@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 
 import LevelNode from "@/features/home/components/level-node/LevelNode";
 import MapFinishFlag from "@/features/home/components/level-map/MapFinishFlag";
 import MapTrail from "@/features/home/components/level-map/MapTrail";
-import SparkleBurst from "@/features/home/components/level-map/SparkleBurst";
+import CapBurst from "@/components/celebration/CapBurst";
 import { clamp, computeLayout } from "@/features/home/components/level-map/computeLayout";
 import { useReportFocus } from "@/features/home/components/level-map/useReportFocus";
 import { useUnlockSequence } from "@/features/home/components/level-map/useUnlockSequence";
 import { levelStatus, type LevelDef, type LevelStatus } from "@/data/levels";
+import { useCalmMotion } from "@/hooks/useCalm";
 
 export interface LevelMapProps {
   levels: readonly LevelDef[];
@@ -19,10 +19,12 @@ export interface LevelMapProps {
   unlockLevel: number | null;
   onUnlockDone: () => void;
   onPlay: (level: LevelDef) => void;
+  /** Best stars per finished level, by key ("g1-l3"). */
+  levelStars?: Record<string, number>;
 }
 
-export default function LevelMap({ levels, completed, regionHeight, onFocusY, unlockLevel, onUnlockDone, onPlay }: Readonly<LevelMapProps>) {
-  const reduceMotion = useReducedMotion();
+export default function LevelMap({ levels, completed, regionHeight, onFocusY, unlockLevel, onUnlockDone, onPlay, levelStars }: Readonly<LevelMapProps>) {
+  const reduceMotion = useCalmMotion();
   const [boxWidth, setBoxWidth] = useState(0);
   const count = levels.length;
 
@@ -74,6 +76,7 @@ export default function LevelMap({ levels, completed, regionHeight, onFocusY, un
                 key={level.number}
                 level={level}
                 status={status}
+                stars={levelStars?.[`g${level.grade}-l${level.number}`]}
                 size={status === "current" ? layout.currentNode : layout.node}
                 x={p.x}
                 y={p.y}
@@ -85,12 +88,7 @@ export default function LevelMap({ levels, completed, regionHeight, onFocusY, un
           })}
 
           {unlock && unlock.phase !== "waiting" && !reduceMotion ? (
-            <SparkleBurst
-              key="burst"
-              x={layout.nodes[unlock.level - 1].x}
-              y={layout.nodes[unlock.level - 1].y}
-              radius={layout.currentNode * 0.85}
-            />
+            <CapBurst key="burst" size={layout.currentNode * 3} at={layout.nodes[unlock.level - 1]} />
           ) : null}
         </>
       ) : null}

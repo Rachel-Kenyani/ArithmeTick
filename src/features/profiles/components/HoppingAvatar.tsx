@@ -11,7 +11,7 @@ import Avatar from "@/components/ui/Avatar";
 import type { ChildProfile } from "@/types/models";
 
 import { easeOut } from "../utils/easing";
-import Sparkle, { SPARKLES } from "./Sparkle";
+import CapBurst from "@/components/celebration/CapBurst";
 
 export default function HoppingAvatar({
   child,
@@ -44,9 +44,7 @@ export default function HoppingAvatar({
       <Animated.View style={style}>
         <Avatar kind={child.avatar} size={size} />
       </Animated.View>
-      {hop
-        ? SPARKLES.map((s, k) => <Sparkle key={`${s.x},${s.y}`} s={s} delay={k * 15} />)
-        : null}
+      {hop ? <CapBurst size={size * 2.6} /> : null}
     </View>
   );
 }

@@ -11,6 +11,8 @@ export interface GradeModuleProps {
     target: number;
     answer: number;
     correct: boolean;
+    /** The game showed the right answer itself, so it shouldn't also say "have another go". */
+    revealed?: boolean;
   }) => void;
   onSolved: () => void;
   item?: CounterItem;
@@ -133,5 +135,24 @@ export const GRADE_META: Record<Grade, GradeMeta> = {
   },
 };
 
-export const SESSION_CAP_SECONDS = 15 * 60;
-export const SCREEN_TIME_ENABLED = false;
+/** The daily play limit each child starts with, in minutes. Changed in the Parent area. */
+export const DEFAULT_DAILY_LIMIT_MINUTES = 15;
+/** No daily limit: the grown-up chose "Off". */
+export const NO_LIMIT = 0;
+/** The limits a grown-up can choose from, in minutes, then Off. */
+export const DAILY_LIMIT_CHOICES = [10, 15, 20, 30, 45, 60, NO_LIMIT] as const;
+export const SCREEN_TIME_ENABLED = true;
+
+/** "6 of 15 minutes played today", rounded up so a started minute counts. */
+export function playedToday(usedSeconds: number, limitSeconds: number): string {
+  const used = Math.min(Math.ceil(usedSeconds / 60), limitSeconds / 60);
+  return `${used} of ${limitSeconds / 60} minutes played today`;
+}
+
+
+/** The daily limit in seconds (Infinity when Off), falling back to the default for a missing or unknown setting. */
+export function dailyLimitSeconds(minutes: number | undefined): number {
+  if (minutes === NO_LIMIT) return Infinity;
+  const valid = DAILY_LIMIT_CHOICES.some((m) => m === minutes) ? (minutes as number) : DEFAULT_DAILY_LIMIT_MINUTES;
+  return valid * 60;
+}

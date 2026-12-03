@@ -1,4 +1,4 @@
-import { canChangeEmail, identifierProblem, newEmailProblem, maskIdentifier, normalizeIdentifier, normalizePhone, passwordProblem } from "@/features/auth/utils/validate";
+import { canChangeEmail, identifierProblem, newEmailProblem, maskIdentifier, confirmProblem, newPasswordProblem, normalizeIdentifier, normalizePassword, normalizePhone, passwordProblem } from "@/features/auth/utils/validate";
 
 describe("normalizePhone", () => {
   it.each(["0710515773", "+254710515773", "254710515773", "0710 515 773", "00254710515773", "0110515773"])(
@@ -77,5 +77,48 @@ describe("changing the email", () => {
 
   it("accepts a different valid email", () => {
     expect(newEmailProblem("old@gmail.com", "new@gmail.com")).toBeNull();
+  });
+});
+
+describe("newPasswordProblem", () => {
+  it("accepts a password with a small letter, a capital, a number and a symbol", () => {
+    expect(newPasswordProblem("Mango2024!")).toBeNull();
+  });
+
+  it("still needs 8 characters", () => {
+    expect(newPasswordProblem("Ma2!")).toMatch(/8/);
+  });
+
+  it("names everything that is missing", () => {
+    expect(newPasswordProblem("mangoesmangoes")).toBe("Add a capital letter, a number and a symbol such as ! or # to your password.");
+    expect(newPasswordProblem("Mangoes2024")).toBe("Add a symbol such as ! or # to your password.");
+  });
+
+  it("counts the symbols Supabase counts", () => {
+    for (const symbol of ["-", "[", "]", "\\", "`", "~", "'", '"']) {
+      expect(newPasswordProblem(`Mango2024${symbol}`)).toBeNull();
+    }
+  });
+
+  it("leaves logging in to the basic check, so older passwords still work", () => {
+    expect(passwordProblem("mangoesmangoes")).toBeNull();
+  });
+});
+
+describe("spaces in passwords", () => {
+  it("drops spaces before and after a password", () => {
+    expect(normalizePassword("  Brijo#2026 ")).toBe("Brijo#2026");
+    expect(newPasswordProblem(" Brijo#2026 ")).toBeNull();
+    expect(passwordProblem("        ")).toBe("Please enter a password.");
+  });
+
+  it("refuses spaces between letters or words in a new password", () => {
+    expect(newPasswordProblem("Brijo #2026")).toBe("Passwords can't have spaces.");
+    expect(newPasswordProblem("Brijo\t#2026")).toBe("Passwords can't have spaces.");
+  });
+
+  it("matches the confirmation once end spaces are dropped", () => {
+    expect(confirmProblem("Brijo#2026", "Brijo#2026 ")).toBeNull();
+    expect(confirmProblem("Brijo#2026", "Brijo#2027")).toBe("The two passwords don't match yet.");
   });
 });

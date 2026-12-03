@@ -1,18 +1,18 @@
 import { Pressable, StyleSheet } from "react-native";
-import Animated, { useReducedMotion, withSpring } from "react-native-reanimated";
+import Animated, { withSpring } from "react-native-reanimated";
 
 import CurrentRing from "@/features/home/components/level-node/CurrentRing";
-import DoneStars from "@/features/home/components/level-node/DoneStars";
 import LevelCoin from "@/features/home/components/level-node/LevelCoin";
 import StopLabels from "@/features/home/components/level-node/StopLabels";
 import { ABOVE, BELOW, SPRING, STATUS_WORD, coinRadius, platformHeight, platformWidth } from "@/features/home/components/level-node/constants";
 import type { LevelNodeProps } from "@/features/home/components/level-node/types";
 import { useLevelNodeMotion } from "@/features/home/components/level-node/useLevelNodeMotion";
+import { useCalmMotion } from "@/hooks/useCalm";
 
 export type { LevelNodeProps } from "@/features/home/components/level-node/types";
 
-export default function LevelNode({ level, status, size, x, y, side, pop = 0, onPlay }: Readonly<LevelNodeProps>) {
-  const reduceMotion = useReducedMotion();
+export default function LevelNode({ level, status, stars, size, x, y, side, pop = 0, onPlay }: Readonly<LevelNodeProps>) {
+  const reduceMotion = useCalmMotion();
   const isQuest = level.kind === "quest";
   const locked = status === "locked";
   const big = size >= 84;
@@ -60,7 +60,6 @@ export default function LevelNode({ level, status, size, x, y, side, pop = 0, on
         style={StyleSheet.absoluteFill}
       >
         {status === "current" ? <CurrentRing left={coinLeft} width={platformW} height={platformH} radius={radius} reduceMotion={reduceMotion} /> : null}
-        {status === "done" ? <DoneStars height={platformH} big={big} /> : null}
 
         <LevelCoin
           level={level}
@@ -76,7 +75,7 @@ export default function LevelNode({ level, status, size, x, y, side, pop = 0, on
           onFlyDone={endFly}
         />
 
-        <StopLabels status={status} height={platformH} title={level.title} reduceMotion={reduceMotion} />
+        <StopLabels status={status} height={platformH} title={level.title} reduceMotion={reduceMotion} stars={stars} big={big} />
       </Pressable>
     </Animated.View>
   );

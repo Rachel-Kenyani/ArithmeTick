@@ -20,32 +20,52 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.rachelkenyani.arithmetick",
       "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
-      ]
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
+      "allowBackup": false,
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
           "backgroundColor": "#D2EFEC",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 346
+          "imageWidth": 346,
+          "android": {
+            "image": "./assets/android-icon-foreground.png",
+            "imageWidth": 240
+          }
         }
       ],
       "expo-asset",
       "expo-status-bar",
-      [
-        "@react-native-google-signin/google-signin/app.plugin.js",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.957971466473-p693gq9usus5q1ea93nlib0umq9fu3p1"
-        }
-      ]
+      "expo-secure-store",
+      "expo-dev-client"
     ],
     "scheme": "arithmetick",
     "experiments": {
@@ -61,6 +81,9 @@
         "projectId": "e7613e45-009a-4ae2-9597-f7c7ace43a81"
       }
     },
-    "owner": "kenyani"
+    "owner": "kenyani",
+    "updates": {
+      "url": "https://u.expo.dev/e7613e45-009a-4ae2-9597-f7c7ace43a81"
+    }
   }
 }

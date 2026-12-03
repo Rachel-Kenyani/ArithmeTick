@@ -1,6 +1,6 @@
 import { ROUTES } from "@/constants/routes";
 
-export const CODE_LENGTH = 8;
+export const CODE_LENGTH = 6;
 export const CODE_LIFETIME_SECONDS = 60;
 export const SUCCESS_PAUSE_MS = 450;
 export const TOAST_MS = 2400;

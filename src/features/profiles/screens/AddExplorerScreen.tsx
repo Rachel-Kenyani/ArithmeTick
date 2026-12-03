@@ -55,7 +55,7 @@ export default function AddExplorerScreen() {
     >
       <Animated.View entering={ENTER}>
         <Panel>
-          <ScreenHeading title="Almost Done!" style={styles.heading} />
+          <ScreenHeading title={profiles.length === 0 ? "Almost Done!" : "Add a Child"} style={styles.heading} />
 
           <TextField
             ref={nameRef}
@@ -77,8 +77,8 @@ export default function AddExplorerScreen() {
           />
 
           <SelectField
-            label="Choose their Grade / Class"
-            placeholder="Choose their Grade / Class"
+            label="Choose their grade"
+            placeholder="Choose their grade"
             icon={<GradCapIcon color={colors.atPurple} />}
             value={grade}
             options={GRADE_OPTIONS}
@@ -93,7 +93,7 @@ export default function AddExplorerScreen() {
             onPress={submit}
             style={styles.submit}
           >
-            Add Profile
+            Add Child
           </Button>
         </Panel>
       </Animated.View>
@@ -104,5 +104,6 @@ export default function AddExplorerScreen() {
 const styles = StyleSheet.create({
   heading: { marginBottom: 24 },
   grade: { marginTop: 16 },
-  submit: { marginTop: 28 },
+  note: { marginTop: 24 },
+  submit: { marginTop: 20 },
 });

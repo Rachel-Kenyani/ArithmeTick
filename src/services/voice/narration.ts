@@ -1,8 +1,8 @@
-import { createAudioPlayer } from "expo-audio";
+import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 
 import {
-  OPENERS,
+  GREETING,
   VOICE_CLIPS,
   VOICE_WORDS,
   levelClip,
@@ -29,8 +29,6 @@ let run = 0;
 let spoken: SpokenRange | null = null;
 const listeners = new Set<(range: SpokenRange | null) => void>();
 
-const pick = (ids: readonly string[]) =>
-  ids[Math.floor(Math.random() * ids.length)];
 export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 
 function publish(range: SpokenRange | null) {
@@ -43,7 +41,25 @@ function publish(range: SpokenRange | null) {
   )
     return;
   spoken = range;
+  if (range === null) setInstructing(false);
   listeners.forEach((fn) => fn(range));
+}
+
+/**
+ * True while Brijo reads an instruction. The play area ignores taps until she finishes, so a tap can't start a second
+ * voice over hers. A cap makes sure a lost "finished" event can never lock the game.
+ */
+let instructing = false;
+let instructingCap: ReturnType<typeof setTimeout> | null = null;
+const instructingListeners = new Set<() => void>();
+const MAX_INSTRUCTING_MS = 15000;
+
+function setInstructing(next: boolean) {
+  if (instructingCap) clearTimeout(instructingCap);
+  instructingCap = next ? setTimeout(() => setInstructing(false), MAX_INSTRUCTING_MS) : null;
+  if (next === instructing) return;
+  instructing = next;
+  instructingListeners.forEach((fn) => fn());
 }
 
 function stopAll() {
@@ -108,37 +124,49 @@ function fitStarts(starts: number[], durationMs: number): number[] {
   );
 }
 
+/**
+ * Brijo has one voice player for the life of the app, and each clip is loaded into it in turn. Android can only run a
+ * handful of audio players at once: opening one per clip (13 for a count to 13) used them all up, and then the voice
+ * and the sound effects went silent until the app restarted.
+ */
+let voicePlayer: AudioPlayer | null = null;
+let voiceSubscription: { remove: () => void } | null = null;
+
+function voice(): AudioPlayer {
+  voicePlayer ??= createAudioPlayer(null, { keepAudioSessionActive: true });
+  return voicePlayer;
+}
+
+function quietVoice() {
+  voiceSubscription?.remove();
+  voiceSubscription = null;
+  try {
+    voicePlayer?.pause();
+  } catch {}
+}
+
+/** A status the player sends just after a clip is swapped in can still describe the clip before; this long is ignored. */
+const STALE_STATUS_MS = 150;
+
 function playParts(text: string, parts: Part[], ticket: number) {
   const shown = wordsOf(text);
-  const players = parts.map((p) =>
-    VOICE_CLIPS[p.id] === undefined
-      ? null
-      : createAudioPlayer(VOICE_CLIPS[p.id] as number, { keepAudioSessionActive: true }),
-  );
-  const release = () =>
-    players.forEach((p) => {
-      try {
-        p?.pause();
-      } catch {}
-      try {
-        p?.remove();
-      } catch {}
-    });
-  stopSequence = release;
+  stopSequence = quietVoice;
 
   const start = (index: number) => {
     if (ticket !== run) return;
+    quietVoice();
     if (index >= parts.length) {
-      release();
       stopSequence = null;
       return;
     }
+    stopSequence = quietVoice;
     const part = parts[index];
-    const next = players[index];
-    if (!next) {
+    const source = VOICE_CLIPS[part.id];
+    if (source === undefined) {
       speak(text, ticket, part.from, part.to, () => start(index + 1));
       return;
     }
+    const player = voice();
     const read: number[] = [];
     for (let i = part.from; i < part.to; i++) read.push(i);
     const heard = VOICE_WORDS[part.id];
@@ -149,38 +177,21 @@ function playParts(text: string, parts: Part[], ticket: number) {
             heard,
           )
         : null;
-    let starts: number[] | null = null;
-    let begun = false;
     let finished = false;
+    let fitted = false;
+    let times = aligned;
+    const startedAt = Date.now();
 
-    const go = () => {
-      if (begun || ticket !== run) return;
-      begun = true;
-      starts = aligned ? fitStarts(aligned, next.duration * 1000) : null;
-      let first: SpokenRange | null = null;
-      if (starts) {
-        first = { text, from: read[0], to: read[0] + 1 };
-      } else if (read.length) {
-        first = { text, from: part.from, to: part.to };
-      }
-      publish(first);
-      if (starts) {
-        const times = starts;
-        ticker = setInterval(() => {
-          if (ticket !== run || finished) return;
-          const ms = next.currentTime * 1000;
-          let w = 0;
-          while (w + 1 < times.length && times[w + 1] <= ms) w++;
-          publish({ text, from: read[w], to: read[w] + 1 });
-        }, TICK_MS);
-      }
-      next.play();
-    };
+    let first: SpokenRange | null = null;
+    if (aligned) {
+      first = { text, from: read[0], to: read[0] + 1 };
+    } else if (read.length) {
+      first = { text, from: part.from, to: part.to };
+    }
+    if (first) publish(first);
 
-    next.addListener("playbackStatusUpdate", (status) => {
-      if (ticket !== run) return;
-      if (status.isLoaded && !begun) go();
-      if (!status.didJustFinish || finished) return;
+    const finish = () => {
+      if (finished || ticket !== run) return;
       finished = true;
       if (ticker) clearInterval(ticker);
       ticker = null;
@@ -199,8 +210,29 @@ function playParts(text: string, parts: Part[], ticket: number) {
         },
         last ? HOLD_LAST_MS : 0,
       );
+    };
+
+    voiceSubscription = player.addListener("playbackStatusUpdate", (status) => {
+      if (ticket !== run || Date.now() - startedAt < STALE_STATUS_MS) return;
+      if (status.didJustFinish) finish();
     });
-    if (next.isLoaded) go();
+    player.replace(source as number);
+    void player.seekTo(0);
+    player.play();
+
+    if (aligned) {
+      ticker = setInterval(() => {
+        if (ticket !== run || finished || !times) return;
+        if (!fitted && player.duration > 0) {
+          fitted = true;
+          times = fitStarts(times, player.duration * 1000);
+        }
+        const ms = player.currentTime * 1000;
+        let w = 0;
+        while (w + 1 < times.length && times[w + 1] <= ms) w++;
+        publish({ text, from: read[w], to: read[w] + 1 });
+      }, TICK_MS);
+    }
   };
   start(0);
 }
@@ -254,9 +286,10 @@ function setVoiceOn(next: boolean) {
   voiceListeners.forEach((fn) => fn());
 }
 
-function say(text: string, parts: Part[], force = false) {
+function say(text: string, parts: Part[], force = false, instruction = false) {
   if (!voiceOn && !force) return;
   stopAll();
+  setInstructing(instruction);
   try {
     const playable = parts.filter(
       (p) => VOICE_CLIPS[p.id] !== undefined || p.to > p.from,
@@ -274,33 +307,32 @@ export const narration = {
     say(
       text,
       [
-        { id: pick(OPENERS), from: 0, to: 0 },
+        // Only the first level of a grade gets a greeting; the rest go straight to the instruction.
+        ...(level === 1 ? [{ id: GREETING, from: 0, to: 0 }] : []),
         { id: levelClip(grade, level, "ask"), from: 0, to: wordsOf(text).length },
       ],
       force,
+      true,
     );
   },
-  done(
-    line: string,
-    cheer: { id: string; text: string },
-    grade: number,
-    level: number,
-  ) {
-    const split = wordsOf(line).length;
-    const text = `${line} ${cheer.text}`;
-    say(text, [
-      { id: levelClip(grade, level, "done"), from: 0, to: split },
-      { id: cheer.id, from: split, to: wordsOf(text).length },
-    ]);
+  done(line: string, grade: number, level: number) {
+    say(line, [{ id: levelClip(grade, level, "done"), from: 0, to: wordsOf(line).length }]);
   },
   prompt(text: string, clipId: string) {
-    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }]);
+    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }], false, true);
   },
   replay(text: string, clipId: string) {
-    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }], true);
+    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }], true, true);
   },
   number(n: number) {
     say(String(n), [{ id: `num-${n}`, from: 0, to: 1 }]);
+  },
+  /** Counts aloud, each number starting only when the one before has finished, so none is cut short. */
+  count(numbers: number[]) {
+    say(
+      numbers.join(" "),
+      numbers.map((n, i) => ({ id: `num-${n}`, from: i, to: i + 1 })),
+    );
   },
   quest(
     story: string,
@@ -319,6 +351,7 @@ export const narration = {
         { id: `quest-${task}`, from: split, to: wordsOf(text).length },
       ],
       force,
+      true,
     );
   },
   stop: stopAll,
@@ -331,6 +364,13 @@ export const narration = {
   current: () => spoken,
   setVoiceOn,
   isVoiceOn: () => voiceOn,
+  isInstructing: () => instructing,
+  subscribeInstructing(fn: () => void) {
+    instructingListeners.add(fn);
+    return () => {
+      instructingListeners.delete(fn);
+    };
+  },
   subscribeVoice(fn: () => void) {
     voiceListeners.add(fn);
     return () => {

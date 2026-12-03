@@ -186,7 +186,7 @@ const STORIES: Record<Grade, readonly StoryStop[]> = {
   ],
   3: [
     {
-      ask: "Brijo's farm grew 243 mangoes! Pack 10 crates into each big box. How many hundreds, tens and ones are there?",
+      ask: "Brijo's farm grew 243 mangoes! Bring 10 crates into each big box. How many hundreds, tens and ones are there?",
       treasure: "mango",
       one: "a mango",
       many: "mangoes",

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import HeroPop from "@/features/play/components/HeroPop";
@@ -9,18 +9,22 @@ import LevelContent from "@/features/play/components/LevelContent";
 import StoryIntro from "@/features/play/components/StoryIntro";
 import { sceneFor, storyFor, treasureCount } from "@/data/stories";
 import ScreenTimeSheet from "@/features/play/components/ScreenTimeSheet";
+import TryAgainPill from "@/features/play/components/TryAgainPill";
 import { usePlaySession } from "@/features/play/hooks/usePlaySession";
 import { gutterFor } from "@/features/play/utils/playFormat";
 import SplashBackdrop from "@/components/backdrops/SplashBackdrop";
+import { ScaledFill } from "@/components/ui/Scaled";
 import AppTopBar from "@/components/top-bar/AppTopBar";
 import InfoBanner from "@/components/top-bar/InfoBanner";
 import { levelCount, type LevelDef } from "@/data/levels";
 import type { ChildProfile } from "@/types/models";
 import { GRADE_META } from "@/types/domain";
 import { colors } from "@/theme";
+import { useCalmMotion } from "@/hooks/useCalm";
+import { narration } from "@/services/voice/narration";
 
 export default function PlaySession({ profile, level }: Readonly<{ profile: ChildProfile; level: LevelDef }>) {
-  const reduced = useReducedMotion();
+  const reduced = useCalmMotion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const {
@@ -35,6 +39,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
     completion,
     celebrating,
     timeUp,
+    missedAt,
     handleComplete,
     heroPop,
     handleHighFive,
@@ -45,6 +50,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
   const story = storyFor(level.grade, level.number);
   const [storyOpen, setStoryOpen] = useState(!isQuest && story !== null);
   const inert = celebrating || timeUp;
+  const instructing = useSyncExternalStore(narration.subscribeInstructing, narration.isInstructing);
   const sm = width >= 640;
   const gutter = gutterFor(width);
 
@@ -75,16 +81,19 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
             testID={`play-mat-g${profile.grade}-l${levelNumber}-pal-${palActive ? "on" : "off"}`}
             style={styles.mat}
             entering={reduced ? undefined : FadeIn.duration(300)}
+            pointerEvents={instructing ? "none" : "auto"}
           >
-            <LevelContent level={level} childName={profile.name} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />
+            <ScaledFill>
+              <LevelContent level={level} childName={profile.name} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />
+            </ScaledFill>
           </Animated.View>
+          {missedAt !== null && !celebrating ? <TryAgainPill key={missedAt} reduced={reduced} /> : null}
         </View>
       </View>
 
-      {storyOpen && story ? <StoryIntro story={story} grade={level.grade} level={level.number} scene={sceneFor(story, level)} onStart={() => setStoryOpen(false)} /> : null}
+      {storyOpen && story ? <StoryIntro story={story} grade={level.grade} level={level.number} scene={sceneFor(story, level)} onStart={() => setStoryOpen(false)} onBack={goHome} /> : null}
 
       <LevelCelebrationModal
-        childName={profile.name}
         treasure={story}
         treasureCount={treasureCount(level)}
         questTask={level.kind === "quest" ? level.task : undefined}
@@ -95,8 +104,8 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
         isQuest={isQuest}
         badge={completion?.newBadges[0] ?? null}
         starsEarned={completion?.starsEarned ?? 0}
+        bestStars={completion?.bestStars ?? 0}
         nextLabel={levelNumber >= levelCount(level.grade) ? "Back to map" : "Next level"}
-        starsTotal={profile.stars}
         reduced={reduced}
         onHighFive={handleHighFive}
         onClaim={goHome}

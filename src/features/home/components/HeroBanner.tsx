@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle } from "react-native-svg";
 
 import { colors, fonts } from "@/theme";
 
@@ -18,7 +18,6 @@ export default function HeroBanner({
   const length = 2 * Math.PI * r;
   return (
     <View style={styles.hero}>
-      <Sparkles />
       <View style={styles.heroRow}>
         <View style={{ width: RING, height: RING }} accessible accessibilityLabel={ringLabel}>
           <Svg width={RING} height={RING}>
@@ -44,7 +43,7 @@ export default function HeroBanner({
           <Text accessibilityRole="header" style={styles.heroTitle} numberOfLines={2}>
             {title}
           </Text>
-          <Text style={styles.heroSub}>{subtitle}</Text>
+          {subtitle ? <Text style={styles.heroSub}>{subtitle}</Text> : null}
         </View>
       </View>
       {children}
@@ -80,16 +79,6 @@ export function HeroCallout({ label, title, detail, onPress, accessibilityLabel 
   );
 }
 
-function Sparkles() {
-  return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Path d="M300 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill={colors.jgSun} opacity={0.9} />
-      <Path d="M262 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill={colors.white} opacity={0.6} />
-      <Circle cx={326} cy={86} r={3} fill={colors.atYellowSoft} opacity={0.7} />
-      <Circle cx={24} cy={16} r={2.5} fill={colors.white} opacity={0.5} />
-    </Svg>
-  );
-}
 
 const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.96 }] },
@@ -102,7 +91,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontFamily: fonts.displaySemiBold, fontSize: 26, lineHeight: 30, color: colors.white },
   heroSub: { fontFamily: fonts.textBold, fontSize: 16, color: colors.atYellowSoft },
   callout: { backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
-  calloutLabel: { fontFamily: fonts.textBold, fontSize: 12, letterSpacing: 1, color: colors.atYellowSoft },
+  calloutLabel: { fontFamily: fonts.textBold, fontSize: 14, color: colors.atYellowSoft },
   calloutTitle: { fontFamily: fonts.textBold, fontSize: 18, color: colors.white },
   calloutDetail: { fontFamily: fonts.textBold, fontSize: 14, color: "rgba(255,255,255,0.85)" },
 });

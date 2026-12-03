@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 
 import { StarIcon } from "@/components/ui/icons";
+import { missingStarsNote } from "@/data/stars";
 import { sfx } from "@/services/audio";
 import { colors, fonts } from "@/theme";
 
@@ -10,9 +11,9 @@ const FIRST_MS = 350;
 const STEP_MS = 320;
 const STAR_IDS = ["s1", "s2", "s3"] as const;
 
-export default function RewardStars({ earned, total, reduced }: Readonly<{ earned: number; total: number; reduced: boolean }>) {
+export default function RewardStars({ earned, best, reduced }: Readonly<{ earned: number; best: number; reduced: boolean }>) {
   const count = Math.min(earned, STAR_IDS.length);
-  const replay = count === 0;
+  const note = missingStarsNote(best);
   const [shown, setShown] = useState(reduced ? count : 0);
 
   useEffect(() => {
@@ -26,16 +27,15 @@ export default function RewardStars({ earned, total, reduced }: Readonly<{ earne
     return () => timers.forEach(clearTimeout);
   }, [count, reduced]);
 
-  const spoken = replay
-    ? `You already won these stars. You have ${total} stars.`
-    : `You won ${earned} ${earned === 1 ? "star" : "stars"}. You have ${total} stars now.`;
+  // Only this play's stars, with empty spaces for the rest: the counter in the top bar keeps the running total.
+  const spoken = `You won ${earned} ${earned === 1 ? "star" : "stars"}.${note ? ` ${note}` : ""}`;
   return (
     <View style={styles.wrap} accessible accessibilityLabel={spoken}>
       <View style={styles.row}>
         {STAR_IDS.map((id, i) => (
           <View key={id} style={styles.slot}>
-            {replay || i < shown ? (
-              <Animated.View entering={reduced || replay ? undefined : ZoomIn.springify().stiffness(420).damping(12)}>
+            {i < shown ? (
+              <Animated.View entering={reduced ? undefined : ZoomIn.springify().stiffness(420).damping(12)}>
                 <StarIcon size={52} fill="#ffd54a" stroke="#1b1b1b" strokeWidth={1.4} />
               </Animated.View>
             ) : (
@@ -44,11 +44,7 @@ export default function RewardStars({ earned, total, reduced }: Readonly<{ earne
           </View>
         ))}
       </View>
-      {replay ? <Text style={styles.note}>You already won these stars!</Text> : null}
-      <View style={styles.totalPill}>
-        <StarIcon size={20} fill="#ffd54a" stroke="#1b1b1b" strokeWidth={1.7} />
-        <Text style={styles.totalText}>{total - count + shown}</Text>
-      </View>
+      {note ? <Text style={styles.note}>{note}</Text> : null}
     </View>
   );
 }
@@ -57,16 +53,5 @@ const styles = StyleSheet.create({
   wrap: { alignItems: "center", gap: 10 },
   row: { flexDirection: "row", gap: 8 },
   slot: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
-  totalPill: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    backgroundColor: colors.atPurple,
-    paddingLeft: 10,
-    paddingRight: 14,
-  },
   note: { fontFamily: fonts.textSemiBold, fontSize: 18, color: colors.atTeal, textAlign: "center" },
-  totalText: { fontFamily: fonts.textBold, fontSize: 18, color: colors.white, fontVariant: ["tabular-nums"] },
 });

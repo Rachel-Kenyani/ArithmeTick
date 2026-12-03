@@ -48,14 +48,14 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   statusText: {
-    fontFamily: fonts.textBold,
-    fontSize: 18,
+    fontFamily: fonts.textSemiBold,
+    fontSize: 16,
     color: colors.jgOutline,
     textAlign: "center",
   },
   clock: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 20,
+    fontSize: 18,
     color: "#3c3c3c",
     fontVariant: ["tabular-nums"],
   },
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   },
   verifiedText: {
     fontFamily: fonts.textSemiBold,
-    fontSize: 18,
+    fontSize: 16,
     color: colors.atTeal,
   },
 });

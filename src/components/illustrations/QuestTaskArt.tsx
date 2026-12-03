@@ -181,9 +181,6 @@ export function FingersArt({ size = 64, title }: Readonly<ArtProps>) {
     <ArtFrame size={size} title={title}>
       <Hand x={10} fingers={5} />
       <Hand x={40} fingers={4} />
-      <SvgText x="32" y="10" fontSize="9" fontWeight="bold" fill={colors.atPurple} textAnchor="middle">
-        5 + 4
-      </SvgText>
     </ArtFrame>
   );
 }
@@ -254,51 +251,22 @@ export function ChangeArt({ size = 64, title }: Readonly<ArtProps>) {
   );
 }
 
-function Foot({ x, y, turn }: Readonly<{ x: number; y: number; turn: number }>) {
-  return (
-    <G transform={`rotate(${turn} ${x} ${y})`}>
-      <Ellipse cx={x} cy={y} rx={2.6} ry={4} fill={colors.atTeal} />
-      <Circle cx={x} cy={y - 5.6} r={1.2} fill={colors.atTeal} />
-    </G>
-  );
-}
-
-function StepBadge({ x, y, n }: Readonly<{ x: number; y: number; n: number }>) {
-  return (
-    <G>
-      <Circle cx={x} cy={y} r={3.4} fill={colors.white} {...ink} strokeWidth={1} />
-      <SvgText x={x} y={y + 1.6} fontSize={4.6} fontWeight="bold" fill={colors.atInk} textAnchor="middle">
-        {n}
-      </SvgText>
-    </G>
-  );
-}
-
+/** Three big steps forward, turn left, two steps, treasure: one thick path, round stepping stones, and a large chest. */
 export function TreasureWalkArt({ size = 64, title }: Readonly<ArtProps>) {
   return (
     <ArtFrame size={size} title={title}>
-      <Rect x="42" y="55" width="14" height="6" rx="1.5" fill="#a8743f" {...ink} strokeWidth={1.4} />
-      <Circle cx="53" cy="58" r="0.9" fill={colors.atYellow} />
-      <Path d="M49 53V24Q49 18 43 18H17" fill="none" stroke={colors.atTealLight} strokeWidth={1.6} strokeDasharray="2.5 2.5" />
-      <Foot x={47.5} y={49} turn={0} />
-      <Foot x={50.5} y={40} turn={0} />
-      <Foot x={47.5} y={31} turn={0} />
-      <StepBadge x={57} y={48} n={1} />
-      <StepBadge x={57} y={39} n={2} />
-      <StepBadge x={57} y={30} n={3} />
-      <Path d="M53 22Q53 12 43 12" fill="none" stroke={colors.atPlum} strokeWidth={2.2} strokeLinecap="round" />
-      <Path d="M46 9l-3.4 3 3.4 3" fill="none" stroke={colors.atPlum} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-      <SvgText x={57} y={12} fontSize={5} fontWeight="bold" fill={colors.atPlum} textAnchor="middle">
-        left
-      </SvgText>
-      <Foot x={35} y={19.5} turn={-90} />
-      <Foot x={25} y={16.5} turn={-90} />
-      <StepBadge x={35} y={27} n={1} />
-      <StepBadge x={25} y={24} n={2} />
-      <Rect x="3" y="13" width="12" height="9" rx="1.5" fill="#c98b4e" {...ink} strokeWidth={1.4} />
-      <Path d="M3 16.5h12" {...ink} strokeWidth={1.2} />
-      <Rect x="7.8" y="15.4" width="2.4" height="3" rx="0.6" fill={colors.atYellow} {...ink} strokeWidth={0.8} />
-      <Path d="M5 10l1.2 1.6M9 8.5v2M13 10l-1.2 1.6" stroke={colors.atYellow} strokeWidth={1.4} strokeLinecap="round" />
+      <Path d="M48 58V22H22" fill="none" stroke={colors.atTealLight} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+      {[48, 38, 28].map((cy) => (
+        <Circle key={`up-${cy}`} cx={48} cy={cy} r={3.6} fill={colors.white} {...ink} strokeWidth={1.4} />
+      ))}
+      {[38, 28].map((cx) => (
+        <Circle key={`left-${cx}`} cx={cx} cy={22} r={3.6} fill={colors.white} {...ink} strokeWidth={1.4} />
+      ))}
+      <Path d="M56 16Q56 8 47 8" fill="none" stroke={colors.atPlum} strokeWidth={2.6} strokeLinecap="round" />
+      <Path d="M50.5 4.5L46.5 8l4 3.5" fill="none" stroke={colors.atPlum} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+      <Rect x="3" y="14" width="17" height="13" rx="2" fill="#c98b4e" {...ink} strokeWidth={1.6} />
+      <Path d="M3 19h17" {...ink} strokeWidth={1.4} />
+      <Rect x="9.5" y="17" width="4" height="5" rx="1" fill={colors.atYellow} {...ink} strokeWidth={1} />
     </ArtFrame>
   );
 }

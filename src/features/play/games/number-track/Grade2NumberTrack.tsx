@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Animated, { FadeIn, ReduceMotion, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
+import Animated, { FadeIn, ReduceMotion, ZoomIn, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
@@ -10,11 +10,15 @@ import { colors, fonts } from "@/theme";
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import { keyframes } from "../ten-frame/utils/motion";
+import { useCalmMotion } from "@/hooks/useCalm";
+
+import { followCount } from "./followCount";
 
 const STONES = 10;
 const COUNT_STEP_MS = 1200;
 const DRAFT_VERSION = 1;
 const SOLVED_HANDOFF_MS = 1400;
+const MAX_SILENT_MS = 3000;
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
 
 export function choicesFor(answer: number, step: number): number[] {
@@ -30,7 +34,7 @@ export function trackPrompt(from: number, step: number, solved: boolean, started
 
 export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step = -1, waiting = false, onStruggle, onAttempt, onSolved, draft, onDraft }: Readonly<NumberTrackProps>) {
   const schedule = useScheduler();
-  const reduced = useReducedMotion();
+  const reduced = useCalmMotion();
   const numbers = useMemo(() => Array.from({ length: STONES }, (_, i) => from + i * step), [from, step]);
   const missing = useMemo(() => numbers.filter((n) => gaps.includes(n)), [numbers, gaps]);
   const [filled, setFilled] = useState<number[]>(() =>
@@ -49,17 +53,38 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
     onDraft?.({ version: DRAFT_VERSION, misses, picked: filled });
   }, [onDraft, misses, filled]);
 
-  const countBack = (untilIndex: number) => {
-    const run = numbers.slice(0, untilIndex);
-    setHops((prev) => {
-      const nextHops = { ...prev };
-      run.forEach((n, i) => {
-        nextHops[n] = { n: (prev[n]?.n ?? 0) + 1, delayMs: i * COUNT_STEP_MS };
-      });
-      return nextHops;
-    });
-    run.forEach((n, i) => schedule(() => narration.number(n), i * COUNT_STEP_MS));
-    return run.length * COUNT_STEP_MS;
+  const hop = (n: number, delayMs = 0) =>
+    setHops((prev) => ({ ...prev, [n]: { n: (prev[n]?.n ?? 0) + 1, delayMs } }));
+
+  const stopFollowing = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopFollowing.current?.(), []);
+
+  /**
+   * Counts the stones aloud, lighting each one as Brijo says its number (she waits for each clip to finish, so a fixed
+   * timer drifted out of step with her). With voice off the stones light on a timer instead.
+   */
+  const countAloud = (run: number[], then: () => void) => {
+    stopFollowing.current?.();
+    if (!narration.isVoiceOn() || run.length === 0) {
+      run.forEach((n, i) => hop(n, i * COUNT_STEP_MS));
+      schedule(then, run.length * COUNT_STEP_MS);
+      return;
+    }
+    const follower = followCount(
+      run,
+      narration.subscribe,
+      (i) => hop(run[i]),
+      () => {
+        stopFollowing.current = null;
+        then();
+      },
+    );
+    stopFollowing.current = follower.stop;
+    // If no word is ever reported (no recording and no phone voice), still carry on.
+    schedule(() => {
+      if (!follower.hasBegun()) follower.finish();
+    }, MAX_SILENT_MS);
+    narration.count(run);
   };
 
   const pick = (n: number) => {
@@ -70,7 +95,7 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
       setMisses((m) => m + 1);
       setMissesHere((m) => m + 1);
       sfx.nudge();
-      schedule(onStruggle, countBack(numbers.indexOf(next)));
+      countAloud(numbers.slice(0, numbers.indexOf(next)), onStruggle);
       return;
     }
     sfx.snap(STONES - 1 - numbers.indexOf(n));
@@ -79,9 +104,10 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
     setFilled(nowFilled);
     if (nowFilled.length < missing.length) return;
     doneRef.current = true;
-    const end = countBack(STONES);
-    schedule(() => sfx.solved(), end);
-    schedule(onSolved, end + SOLVED_HANDOFF_MS);
+    countAloud(numbers, () => {
+      sfx.solved();
+      schedule(onSolved, SOLVED_HANDOFF_MS);
+    });
   };
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -100,15 +126,21 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
         <>
           <Prompt text={prompt} clipId={promptClip} waiting={waiting} silent={solved} />
 
-          <View style={styles.track} accessible accessibilityLabel={step === -1 ? `Counting back from ${from}` : `Counting in ${step}s from ${from}`}>
+          <View style={styles.track}>
             {[0, 1].map((row) => (
               <View key={row} style={styles.row}>
-                {numbers.slice(row * 5, row * 5 + 5).map((n) => {
+                {numbers.slice(row * 5, row * 5 + 5).map((n, k) => {
                   const gap = missing.includes(n) && !filled.includes(n);
+                  const index = row * 5 + k;
+                  const before = numbers[index - 1];
+                  const beforeShown = before !== undefined && !(missing.includes(before) && !filled.includes(before)) ? before : undefined;
                   return (
                     <Stone
                       key={n}
                       n={n}
+                      place={index + 1}
+                      before={beforeShown}
+                      intro={index === 0 ? (step === -1 ? `Counting back from ${from}` : `Counting in ${step}s from ${from}`) : undefined}
                       size={stone}
                       gap={gap}
                       active={n === next}
@@ -143,6 +175,9 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
 
 function Stone({
   n,
+  place,
+  before,
+  intro,
   size,
   gap,
   active,
@@ -153,6 +188,12 @@ function Stone({
   reduced,
 }: Readonly<{
   n: number;
+  /** 1-based position on the track, so a screen reader can say which stone this is. */
+  place: number;
+  /** The number on the stone before, when it is showing. */
+  before?: number;
+  /** Read before the first stone, so the track says what it is counting. */
+  intro?: string;
   size: number;
   gap: boolean;
   active: boolean;
@@ -171,8 +212,10 @@ function Stone({
 
   let label = String(n);
   if (gap) {
-    label = active ? "Missing number, fill this one" : "Missing number";
+    const where = before === undefined ? `stone ${place}` : `after ${before}`;
+    label = active ? `Missing number ${where}. Fill this one` : `Missing number ${where}`;
   }
+  if (intro) label = `${intro}. ${label}`;
   return (
     <Animated.View
       style={[

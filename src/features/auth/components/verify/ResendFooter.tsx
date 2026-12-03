@@ -50,15 +50,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  // Same size as the body text; the link stands out by weight and colour, not size.
   footerText: {
-    fontFamily: fonts.textBold,
-    fontSize: 20,
-    lineHeight: 24,
+    fontFamily: fonts.textSemiBold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.jgOutline,
     textAlign: "center",
   },
   footerLink: { paddingVertical: 12, marginVertical: -6, paddingHorizontal: 2 },
-  link: { color: colors.jgPurple },
+  link: { color: colors.jgPurple, fontFamily: fonts.textBold },
   linkMuted: { color: "#6B7F7D" },
   linkPressed: { color: "#6a3db8", textDecorationLine: "underline" },
 });

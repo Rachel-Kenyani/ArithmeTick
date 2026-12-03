@@ -9,7 +9,7 @@ import { colors, fonts } from "@/theme";
 
 import { useBreath } from "../ten-frame/hooks/useBreath";
 import { SPRING_UI } from "../ten-frame/utils/motion";
-import { LIMITS, MAX_COLS, MAX_ROWS, ROW_TONES, dimsAt, type Dims, type Puzzle } from "./logic";
+import { LIMITS, MAX_COLS, MAX_ROWS, dimsAt, type Dims, type Puzzle } from "./logic";
 
 const GUIDE = Array.from({ length: MAX_ROWS * MAX_COLS }, (_, i) => ({ r: Math.floor(i / MAX_COLS), c: i % MAX_COLS }));
 export const SKIP_W = 40;
@@ -75,6 +75,7 @@ export const ArrayBuilder = memo(function ArrayBuilder({ pz, dims, item, pitch, 
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={`Array, ${dims.rows} rows of ${dims.cols}`}
+      accessibilityHint="Swipe up or down to change the columns. Use actions to add or remove a row."
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }, { name: "addRow", label: "Add a row" }, { name: "removeRow", label: "Remove a row" }]}
       onAccessibilityAction={(e) => {
         const l = LIMITS;
@@ -89,7 +90,6 @@ export const ArrayBuilder = memo(function ArrayBuilder({ pz, dims, item, pitch, 
           {GUIDE.map(({ r, c }) => {
             const on = r < dims.rows && c < dims.cols;
             const inTarget = c < pz.cols && r < pz.rows;
-            const band = palActive && inTarget ? ROW_TONES[r] : undefined;
             const blocked = palActive && !inTarget;
             const hole = palActive && inTarget;
             return (
@@ -98,7 +98,7 @@ export const ArrayBuilder = memo(function ArrayBuilder({ pz, dims, item, pitch, 
                 style={[
                   styles.cell,
                   { left: c * pitch + inset, top: r * pitch + inset, width: tile, height: tile, borderRadius: tile * 0.22 },
-                  on ? [styles.tile, band ? { backgroundColor: band, borderColor: "rgba(0,0,0,0.18)" } : null, locked ? styles.tileLocked : null] : null,
+                  on ? [styles.tile, locked ? styles.tileLocked : null] : null,
                   !on && blocked ? styles.blocked : null,
                   !on && hole ? styles.hole : null,
                 ]}
@@ -115,7 +115,7 @@ export const ArrayBuilder = memo(function ArrayBuilder({ pz, dims, item, pitch, 
 
       {totals > 0
         ? Array.from({ length: totals }, (_, r) => (
-            <View key={r} style={[styles.skip, { left: MAX_COLS * pitch + 4, top: r * pitch + (pitch - 30) / 2, borderColor: ROW_TONES[r] }]}>
+            <View key={r} style={[styles.skip, { left: MAX_COLS * pitch + 4, top: r * pitch + (pitch - 30) / 2, borderColor: colors.atTeal }]}>
               <Text style={styles.skipText}>{(r + 1) * dims.cols}</Text>
             </View>
           ))

@@ -22,6 +22,10 @@ export interface ButtonProps {
   children: ReactNode;
 }
 
+/** Disabled buttons: a pale, flat face with muted text that still reads clearly (4.5:1 on the face). */
+const DISABLED_FACE = "#dfe9e7";
+const DISABLED_TEXT = "#4f6461";
+
 const FACE: Record<ButtonVariant, { bg: string; pressed: string; text: string; edge: string }> = {
   teal: { bg: colors.jgTeal, pressed: "#00a395", text: colors.white, edge: edges.teal },
   purple: { bg: colors.jgPurple, pressed: "#8a5dd6", text: colors.white, edge: edges.purple },
@@ -68,13 +72,15 @@ export default function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: inert, busy: loading }}
-      style={[fullWidth ? styles.full : styles.auto, { paddingBottom: EDGE }, disabled && !loading && styles.disabled, style]}
+      style={[fullWidth ? styles.full : styles.auto, { paddingBottom: EDGE }, style]}
     >
       {({ pressed }) => {
         const down = pressed && !inert;
+        // A disabled button is flat and solid. Fading the whole button let its darker edge show through the face.
+        const off = disabled && !loading;
         return (
           <>
-            <View style={[StyleSheet.absoluteFill, { top: EDGE, backgroundColor: face.edge, borderRadius: dim.radius }]} />
+            {off ? null : <View style={[StyleSheet.absoluteFill, { top: EDGE, backgroundColor: face.edge, borderRadius: dim.radius }]} />}
             <View
               style={[
                 styles.face,
@@ -83,14 +89,14 @@ export default function Button({
                   borderRadius: dim.radius,
                   paddingHorizontal: dim.padX,
                   gap: dim.gap,
-                  backgroundColor: down ? face.pressed : face.bg,
-                  transform: [{ translateY: down ? EDGE - EDGE_PRESSED : 0 }],
+                  backgroundColor: off ? DISABLED_FACE : down ? face.pressed : face.bg,
+                  transform: [{ translateY: off ? EDGE : down ? EDGE - EDGE_PRESSED : 0 }],
                 },
               ]}
             >
               {loading ? <ActivityIndicator color={face.text} /> : icon}
               <Text
-                style={[styles.label, { color: face.text, fontSize: dim.font }]}
+                style={[styles.label, { color: off ? DISABLED_TEXT : face.text, fontSize: dim.font }]}
                 numberOfLines={2}
                 adjustsFontSizeToFit
                 minimumFontScale={0.05}
@@ -114,7 +120,6 @@ export default function Button({
 const styles = StyleSheet.create({
   full: { alignSelf: "stretch", minWidth: 128 },
   auto: { alignSelf: "flex-start" },
-  disabled: { opacity: 0.55 },
   face: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8 },
   label: { fontFamily: fonts.textBold, textAlign: "center", flexShrink: 1, letterSpacing: 0.2 },
 });

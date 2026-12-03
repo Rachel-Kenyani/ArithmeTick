@@ -28,6 +28,16 @@ export const StopwatchIcon = make(
 
 export const PlusIcon = make("PlusIcon", <Path d="M12 5v14M5 12h14" />);
 
+export const CloseIcon = make("CloseIcon", <Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />);
+
+export const CalendarIcon = make(
+  "CalendarIcon",
+  <>
+    <Path d="M5 6.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1z" />
+    <Path d="M4 10.5h16M8.5 4v4M15.5 4v4" />
+  </>,
+);
+
 export const LockIcon = make(
   "LockIcon",
   <>

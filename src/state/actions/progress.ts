@@ -1,11 +1,12 @@
 import { newlyEarned, getBadge, type BadgeDef } from "@/data/badges";
 import { getLevel, levelCount } from "@/data/levels";
+import { MAX_LEVEL_STARS, starsFor } from "@/data/stars";
 import type { LevelDraft } from "@/types/domain";
 import type { AttemptLog, ChildProfile } from "@/types/models";
 
 import { getSnapshot, setState, updateProfile } from "../core";
 
-export const STARS_PER_LEVEL = 3;
+export const STARS_PER_LEVEL = MAX_LEVEL_STARS;
 const MAX_LEVEL_SECONDS = 15 * 60;
 const MAX_ATTEMPTS = 200;
 const MAX_DAYS = 30;
@@ -16,7 +17,12 @@ function today(): string {
 }
 
 export interface LevelCompletion {
+  /** Stars won on this play (1 to 3). */
   starsEarned: number;
+  /** Stars added to the child's total: what this play beat their best by. */
+  starsGained: number;
+  /** The child's best on this level now. */
+  bestStars: number;
   firstTime: boolean;
   newBadges: BadgeDef[];
 }
@@ -26,17 +32,23 @@ export const draftKey = (grade: number, level: number) => `g${grade}-l${level}`;
 export const progressActions = {
   completeLevel(profileId: string, levelNumber: number, seconds = 0, outcome?: { misses: number; helped: boolean }): LevelCompletion {
     const profile = getSnapshot().profiles.find((p) => p.id === profileId);
-    if (!profile) return { starsEarned: 0, firstTime: false, newBadges: [] };
+    if (!profile) return { starsEarned: 0, starsGained: 0, bestStars: 0, firstTime: false, newBadges: [] };
     const grade = profile.grade;
     const done = profile.progress[grade];
     const firstTime = levelNumber === done + 1;
     const level = getLevel(grade, levelNumber);
-    const starsEarned = firstTime ? STARS_PER_LEVEL : 0;
+    const key = draftKey(grade, levelNumber);
+    const starsEarned = starsFor(outcome, level?.kind === "quest");
+    // A level finished before stars were per play has no entry: it counts as full marks, so nothing is taken back.
+    const previousBest = firstTime || levelNumber > done ? 0 : (profile.levelStars?.[key] ?? MAX_LEVEL_STARS);
+    const bestStars = Math.max(previousBest, starsEarned);
+    const starsGained = bestStars - previousBest;
 
     const next: ChildProfile = {
       ...profile,
       progress: firstTime ? { ...profile.progress, [grade]: Math.min(levelCount(grade), done + 1) } : profile.progress,
-      stars: profile.stars + starsEarned,
+      stars: profile.stars + starsGained,
+      levelStars: { ...profile.levelStars, [key]: bestStars },
       gradeSeconds: firstTime
         ? { ...profile.gradeSeconds, [grade]: (profile.gradeSeconds?.[grade] ?? 0) + Math.min(MAX_LEVEL_SECONDS, Math.max(0, Math.round(seconds))) }
         : profile.gradeSeconds,
@@ -67,6 +79,8 @@ export const progressActions = {
     }));
     return {
       starsEarned,
+      starsGained,
+      bestStars,
       firstTime,
       newBadges: earned.map((id) => getBadge(id)).filter((b): b is BadgeDef => b !== null),
     };

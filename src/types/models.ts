@@ -27,12 +27,20 @@ export interface ChildProfile {
   cleanSolves?: Partial<Record<Grade, number>>;
   helpedSolves?: number;
   cleanLevels?: string[];
+  /** The best stars won on each finished level, by key ("g1-l3"). A finished level with no entry counts as 3. */
+  levelStars?: Record<string, number>;
   replays?: number;
   daysPlayed?: string[];
   attempts?: AttemptLog[];
   gradeSeconds?: Partial<Record<Grade, number>>;
   drafts?: Record<string, { pal: boolean; board: LevelDraft }>;
   sound?: SoundSettings;
+  /** "Larger Brijo captions": Brijo's instructions and story text shown 25% larger, for a child who finds the normal size hard to read. */
+  largeText?: boolean;
+  /** "Calm mode": no sparkles, bouncing or celebration sounds, for a child who is easily overwhelmed. */
+  calm?: boolean;
+  /** When the name, animal, school code or sound settings last changed, so the newest edit wins across phones. */
+  editedAt?: number;
 }
 
 export interface SoundSettings {
@@ -76,6 +84,12 @@ export interface AppState {
   /** Each signed-out account's children, by account key, so one account never sees another's family. */
   families?: Record<string, ChildProfile[]>;
   activeProfileId: string | null;
-  screenTime: { day: string; usedSeconds: number };
+  /**
+   * Today's play time. Each child has their own daily limit, so time is counted per child in `byChild` (by profile id).
+   * `usedSeconds` is the old shared count, kept so older saved state still loads.
+   */
+  screenTime: { day: string; usedSeconds: number; byChild?: Record<string, number> };
+  /** The family's daily play limit in minutes, set by a grown-up. Kept on this phone only, never saved with the account. */
+  dailyLimitMinutes?: number;
   justUnlocked: { grade: Grade; level: number } | null;
 }

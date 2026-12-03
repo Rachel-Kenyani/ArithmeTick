@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Animated, { FadeIn, ReduceMotion, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
+import { scaleText, useTextScale } from "@/hooks/useTextScale";
 import { narration } from "@/services/voice/narration";
 import type { ArrayProps, LevelDraft } from "@/types/domain";
 import { colors, fonts } from "@/theme";
@@ -12,7 +13,6 @@ import { DoneButton } from "../ten-frame/components/DoneButton";
 import { NumberTile } from "../ten-frame/components/NumberTile";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import { ArrayBuilder, SKIP_W } from "./ArrayBuilder";
-import { CountBeds } from "./CountBeds";
 import {
   LIMITS,
   MAX_COLS,
@@ -21,7 +21,6 @@ import {
   answerChoices,
   askLine,
   constrain,
-  countLine,
   missKind,
   missLine,
   normalizePuzzle,
@@ -30,12 +29,13 @@ import {
   type Dims,
   type Puzzle,
 } from "./logic";
+import { useCalmMotion } from "@/hooks/useCalm";
 
-type Phase = "build" | "show" | "locked" | "count" | "answer" | "solved";
+type Phase = "build" | "show" | "locked" | "answer" | "solved";
 
 const LOCK_HOLD_MS = 1000;
-const ASK_DELAY_MS = 700;
 const SHOW_START_MS = 2600;
+const RECOUNT_START_MS = 1500;
 const SHOW_ROW_MS = 1100;
 const SOLVED_AT_MS = 1600;
 const GOAL_H = 68;
@@ -45,20 +45,18 @@ const FADE = FadeIn.duration(260).reduceMotion(ReduceMotion.System);
 
 export default function Grade3ArrayMultiplication({ level, item = "cap", rows: targetRows, cols: targetCols, palActive, waiting = false, onStruggle, onAttempt, onSolved, draft, onDraft }: Readonly<ArrayProps>) {
   const pz = useMemo(() => normalizePuzzle(targetRows, targetCols), [targetRows, targetCols]);
-  const reduced = useReducedMotion();
+  const reduced = useCalmMotion();
   const schedule = useScheduler();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [resumed] = useState(() => resumeArray(draft, pz.rows));
-  const [phase, setPhase] = useState<Phase>(resumed.counting ? "count" : "build");
+  const [resumed] = useState(() => resumeArray(draft));
+  const [phase, setPhase] = useState<Phase>(resumed.answering ? "answer" : "build");
   const [childDims, setChildDims] = useState<Dims>(resumed.dims);
   const [grabbed, setGrabbed] = useState(resumed.dims.rows * resumed.dims.cols > 1);
-  const [counted, setCounted] = useState<number[]>(resumed.counted);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shownRows, setShownRows] = useState(0);
   const missesRef = useRef(draft?.misses ?? 0);
   const tag = `g3-l${String(level ?? 0).padStart(2, "0")}`;
 
-  const building = phase === "build" || phase === "show" || phase === "locked";
   const dims = phase === "build" ? constrain(childDims, LIMITS) : { rows: pz.rows, cols: pz.cols };
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
@@ -80,10 +78,20 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
     narration.prompt(line, clip);
   };
 
+  const showSkipCount = () => {
+    for (let row = 1; row <= pz.rows; row += 1) {
+      schedule(() => {
+        setShownRows(row);
+        sfx.snap(row * pz.cols);
+      }, RECOUNT_START_MS + (row - 1) * SHOW_ROW_MS);
+    }
+  };
+
   const checkArray = () => {
     if (phase !== "build") return;
     const kind = missKind(dims, pz);
-    onAttempt?.({ target: pz.count, answer: dims.rows * dims.cols, correct: kind === null });
+    const revealed = kind !== null && missesRef.current + 1 >= SHOW_AFTER_MISSES;
+    onAttempt?.({ target: pz.count, answer: dims.rows * dims.cols, correct: kind === null, revealed });
     if (kind) {
       onDraft?.({ misses: missesRef.current + 1, rows: dims.rows, cols: dims.cols });
       if (missesRef.current + 1 >= SHOW_AFTER_MISSES) {
@@ -100,7 +108,7 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
         schedule(() => {
           setFeedback(null);
           setShownRows(0);
-          setPhase("count");
+          setPhase("answer");
         }, SHOW_START_MS + pz.rows * SHOW_ROW_MS + 900);
       } else {
         miss(missLine(kind, pz), `${tag}-miss-${kind}`);
@@ -111,20 +119,8 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
     setPhase("locked");
     sfx.groupPulse();
     schedule(() => sfx.sparkle(), 220);
-    schedule(() => setPhase("count"), LOCK_HOLD_MS);
+    schedule(() => setPhase("answer"), LOCK_HOLD_MS);
   };
-
-  const onTapRow = useCallback(
-    (row: number) => {
-      if (phase !== "count" || counted.includes(row)) return;
-      const next = [...counted, row];
-      setCounted(next);
-      sfx.snap(next.length * pz.cols);
-      narration.number(next.length * pz.cols);
-      if (next.length === pz.rows) schedule(() => setPhase("answer"), ASK_DELAY_MS);
-    },
-    [counted, phase, pz.cols, pz.rows, schedule],
-  );
 
   const pickAnswer = (n: number) => {
     if (phase !== "answer") return;
@@ -132,6 +128,7 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
     onAttempt?.({ target: pz.count, answer: n, correct });
     if (!correct) {
       miss(recountLine(pz), `${tag}-recount`);
+      showSkipCount();
       return;
     }
     setFeedback(null);
@@ -141,9 +138,9 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
   };
 
   useEffect(() => {
-    const counting = !building;
-    onDraft?.(counting ? { misses: missesRef.current, regrouping: true, picked: counted } : { misses: missesRef.current, rows: childDims.rows, cols: childDims.cols });
-  }, [onDraft, building, counted, childDims]);
+    const answering = phase === "answer" || phase === "solved";
+    onDraft?.(answering ? { misses: missesRef.current, regrouping: true } : { misses: missesRef.current, rows: childDims.rows, cols: childDims.cols });
+  }, [onDraft, phase, childDims]);
 
   const spoken = useMemo(() => boardLine(phase, pz, tag), [phase, pz, tag]);
   useEffect(() => {
@@ -169,25 +166,19 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
           </View>
 
           <View style={[styles.center, styles.stage]}>
-            {building ? (
-              <ArrayBuilder
+            <ArrayBuilder
                 pz={pz}
                 dims={dims}
                 item={item}
                 pitch={buildPitch}
                 palActive={palActive}
-                locked={phase === "locked" || phase === "show"}
-                countedRows={phase === "show" ? shownRows : undefined}
+                locked={phase !== "build"}
+                countedRows={phase === "show" || shownRows > 0 ? shownRows : undefined}
                 hinting={!grabbed}
                 reduced={reduced}
                 onDims={onDims}
                 onGrab={onGrab}
-              />
-            ) : (
-              <Animated.View entering={FADE}>
-                <CountBeds pz={pz} item={item} counted={counted} width={stageW} height={stageH} disabled={phase !== "count"} onTapRow={onTapRow} />
-              </Animated.View>
-            )}
+            />
           </View>
 
           <View style={[styles.center, { height: FOOT_H }]}>
@@ -216,20 +207,18 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
 
 function boardLine(phase: Phase, pz: Puzzle, tag: string): { text: string; clip: string } | null {
   if (phase === "build") return { text: `Build ${pz.rows} rows of ${pz.cols}. Drag the corner, then tap Done.`, clip: `${tag}-build` };
-  if (phase === "count") return { text: countLine, clip: `${tag}-count` };
   if (phase === "answer") return { text: askLine(pz), clip: `${tag}-how` };
   return null;
 }
 
 function GoalPill({ pz, phase, feedback }: Readonly<{ pz: Puzzle; phase: Phase; feedback: string | null }>) {
   const building = phase === "build" || phase === "show" || phase === "locked";
+  const scale = useTextScale();
   let label = `${pz.rows} rows of ${pz.cols} make ${pz.count} seeds!`;
   if (feedback) {
     label = feedback;
   } else if (building) {
     label = `Build ${pz.rows} rows of ${pz.cols}`;
-  } else if (phase === "count") {
-    label = countLine;
   } else if (phase === "answer") {
     label = "How many seeds?";
   }
@@ -242,7 +231,7 @@ function GoalPill({ pz, phase, feedback }: Readonly<{ pz: Puzzle; phase: Phase; 
           ))}
         </View>
       ) : null}
-      <Text style={styles.pillText}>{label}</Text>
+      <Text style={scaleText(styles.pillText, scale)}>{label}</Text>
     </View>
   );
 }
@@ -281,11 +270,10 @@ const styles = StyleSheet.create({
   op: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.atInk },
 });
 
-function resumeArray(draft: LevelDraft | undefined, rows: number): { counting: boolean; dims: Dims; counted: number[] } {
-  const counted = (draft?.picked ?? []).filter((r, i, all) => Number.isInteger(r) && r >= 0 && r < rows && all.indexOf(r) === i).slice(0, rows - 1);
+function resumeArray(draft: LevelDraft | undefined): { answering: boolean; dims: Dims } {
   const dims = {
     rows: Math.min(MAX_ROWS, Math.max(1, Math.round(draft?.rows ?? 1))),
     cols: Math.min(MAX_COLS, Math.max(1, Math.round(draft?.cols ?? 1))),
   };
-  return { counting: draft?.regrouping === true, dims, counted: draft?.regrouping ? counted : [] };
+  return { answering: draft?.regrouping === true, dims };
 }

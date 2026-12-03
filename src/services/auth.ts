@@ -1,6 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { CaptchaError, captchaToken } from "@/services/captcha";
+import { secureSessionStorage } from "@/services/secureSession";
 import type { PendingVerification } from "@/types/models";
 
 export type AuthResult = { ok: true } | { ok: false; message: string };
@@ -14,7 +15,7 @@ export const isAuthConfigured = Boolean(URL && ANON_KEY);
 let client: SupabaseClient | null = null;
 export function supabase(): SupabaseClient {
   client ??= createClient(URL ?? "", ANON_KEY ?? "", {
-    auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: { storage: secureSessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
   return client;
 }
@@ -29,6 +30,7 @@ const isEmail = (identifier: string) => identifier.includes("@");
 /** Turns a Supabase error into a message a parent can act on. Exported for tests. */
 export function failure(error: { message: string; code?: string } | null, fallback: string): AuthResult {
   if (!error) return OK;
+  if (error.code === "captcha_failed") return CAPTCHA_FAILED;
   if (error.code === "invalid_credentials") return { ok: false, message: "That email or password didn’t match." };
   if (error.code === "email_not_confirmed") return { ok: false, message: "Please verify your email first. Check your inbox for the code." };
   if (error.code === "same_password") return { ok: false, message: "That’s your current password. Choose a new one." };
@@ -42,7 +44,7 @@ export function failure(error: { message: string; code?: string } | null, fallba
     return { ok: false, message: "Too many codes sent for now. Please try again in a little while." };
   }
   if (/error sending .*email/i.test(error.message)) {
-    return { ok: false, message: "We couldn’t send the email code right now. Try Continue with Google, or try again later." };
+    return { ok: false, message: "We couldn’t send the email code right now. Please try again in a few minutes." };
   }
   if (error.code === "unexpected_failure" && /hook/i.test(error.message)) {
     return { ok: false, message: "We couldn’t text that number. It may be blocking promotional messages: on Safaricom, dial *456*9*5# and allow messages from AFRICASTKNG, then try again. Or use your email." };
@@ -52,11 +54,21 @@ export function failure(error: { message: string; code?: string } | null, fallba
   return { ok: false, message: fallback };
 }
 
+type Failure = { ok: false; message: string };
+const CAPTCHA_FAILED: Failure = { ok: false, message: "We couldn’t check that you’re a person. Try again." };
+const CAPTCHA_CANCELLED: Failure = { ok: false, message: "Stopped. Tap the button again when you’re ready." };
+
+/** What to show when a call throws: the CAPTCHA's own message when it was the CAPTCHA, otherwise the fallback. */
+function thrown(error: unknown, fallback: string): Failure {
+  if (error instanceof CaptchaError) return error.message === "cancelled" ? CAPTCHA_CANCELLED : CAPTCHA_FAILED;
+  return { ok: false, message: fallback };
+}
+
 async function safely(run: () => Promise<AuthResult>, fallback: string): Promise<AuthResult> {
   try {
     return await run();
-  } catch {
-    return { ok: false, message: fallback };
+  } catch (error) {
+    return thrown(error, fallback);
   }
 }
 
@@ -70,8 +82,8 @@ export const auth = {
     const fallback = "We couldn’t create the account. Try again.";
     try {
       const { data, error } = isEmail(identifier)
-        ? await supabase().auth.signUp({ email: identifier, password })
-        : await supabase().auth.signUp({ phone: identifier, password });
+        ? await supabase().auth.signUp({ email: identifier, password, options: { captchaToken: await captchaToken() } })
+        : await supabase().auth.signUp({ phone: identifier, password, options: { captchaToken: await captchaToken() } });
       const exists = error ? EXISTS_CODES.has(error.code ?? "") : data.user?.identities?.length === 0;
       if (exists) {
         const sent = await auth.sendResetCode(identifier);
@@ -79,8 +91,8 @@ export const auth = {
       }
       const result = failure(error, fallback);
       return result.ok ? { ok: true, existing: false } : result;
-    } catch {
-      return { ok: false, message: fallback };
+    } catch (error) {
+      return thrown(error, fallback);
     }
   },
 
@@ -88,8 +100,8 @@ export const auth = {
     if (!isAuthConfigured) return Promise.resolve(NOT_CONFIGURED);
     return safely(async () => {
       const { error } = isEmail(identifier)
-        ? await supabase().auth.signInWithPassword({ email: identifier, password })
-        : await supabase().auth.signInWithPassword({ phone: identifier, password });
+        ? await supabase().auth.signInWithPassword({ email: identifier, password, options: { captchaToken: await captchaToken() } })
+        : await supabase().auth.signInWithPassword({ phone: identifier, password, options: { captchaToken: await captchaToken() } });
       return failure(error, "We couldn’t log you in. Try again.");
     }, "We couldn’t log you in. Try again.");
   },
@@ -98,8 +110,8 @@ export const auth = {
     if (!isAuthConfigured) return Promise.resolve(NOT_CONFIGURED);
     return safely(async () => {
       const { error } = isEmail(identifier)
-        ? await supabase().auth.resetPasswordForEmail(identifier, { redirectTo: RESET_LINK })
-        : await supabase().auth.signInWithOtp({ phone: identifier, options: { shouldCreateUser: false } });
+        ? await supabase().auth.resetPasswordForEmail(identifier, { redirectTo: RESET_LINK, captchaToken: await captchaToken() })
+        : await supabase().auth.signInWithOtp({ phone: identifier, options: { shouldCreateUser: false, captchaToken: await captchaToken() } });
       if (error && UNKNOWN_ACCOUNT_CODES.has(error.code ?? "")) return OK;
       return failure(error, "We couldn’t send the code. Try again.");
     }, "We couldn’t send the code. Try again.");
@@ -110,8 +122,8 @@ export const auth = {
     if (flow.purpose !== "signup") return auth.sendResetCode(flow.identifier);
     return safely(async () => {
       const { error } = isEmail(flow.identifier)
-        ? await supabase().auth.resend({ type: "signup", email: flow.identifier })
-        : await supabase().auth.resend({ type: "sms", phone: flow.identifier });
+        ? await supabase().auth.resend({ type: "signup", email: flow.identifier, options: { captchaToken: await captchaToken() } })
+        : await supabase().auth.resend({ type: "sms", phone: flow.identifier, options: { captchaToken: await captchaToken() } });
       return failure(error, "We couldn’t send a new code. Try again.");
     }, "We couldn’t send a new code. Try again.");
   },
@@ -164,7 +176,7 @@ export const auth = {
     if (!isAuthConfigured) return Promise.resolve(NOT_CONFIGURED);
     const fallback = "We couldn’t send a code to the new email. Try again.";
     return safely(async () => {
-      const checked = await supabase().auth.signInWithPassword({ email: currentEmail, password });
+      const checked = await supabase().auth.signInWithPassword({ email: currentEmail, password, options: { captchaToken: await captchaToken() } });
       if (checked.error?.code === "invalid_credentials") return { ok: false, message: "That password didn’t match." };
       if (checked.error) return failure(checked.error, fallback);
       const { error } = await supabase().auth.updateUser({ email: newEmail });

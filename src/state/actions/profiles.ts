@@ -20,6 +20,20 @@ export const profileActions = {
     return profile;
   },
 
+  /** Removes a child from this phone, with their play time today. The account copy is deleted first (progressSync). */
+  removeProfile(id: string) {
+    setState((s) => {
+      if (!s.profiles.some((p) => p.id === id)) return s;
+      const { [id]: _gone, ...byChild } = s.screenTime.byChild ?? {};
+      return {
+        ...s,
+        profiles: s.profiles.filter((p) => p.id !== id),
+        activeProfileId: s.activeProfileId === id ? null : s.activeProfileId,
+        screenTime: { ...s.screenTime, byChild },
+      };
+    });
+  },
+
   selectProfile(id: string) {
     setState((s) => (s.profiles.some((p) => p.id === id) ? { ...s, activeProfileId: id } : s));
   },
@@ -29,11 +43,19 @@ export const profileActions = {
     if (!name || !AVATARS.includes(input.avatar)) return;
     setState((s) => ({
       ...s,
-      profiles: s.profiles.map((profile) => (profile.id === id ? { ...profile, name, avatar: input.avatar } : profile)),
+      profiles: s.profiles.map((profile) => (profile.id === id ? { ...profile, name, avatar: input.avatar, editedAt: Date.now() } : profile)),
     }));
   },
 
+  setCalm(id: string, on: boolean) {
+    updateProfile(id, (profile) => (profile.calm === on ? profile : { ...profile, calm: on, editedAt: Date.now() }));
+  },
+
+  setLargeText(id: string, on: boolean) {
+    updateProfile(id, (profile) => (profile.largeText === on ? profile : { ...profile, largeText: on, editedAt: Date.now() }));
+  },
+
   setSound(id: string, change: Partial<SoundSettings>) {
-    updateProfile(id, (profile) => ({ ...profile, sound: { ...DEFAULT_SOUND, ...profile.sound, ...change } }));
+    updateProfile(id, (profile) => ({ ...profile, sound: { ...DEFAULT_SOUND, ...profile.sound, ...change }, editedAt: Date.now() }));
   },
 };

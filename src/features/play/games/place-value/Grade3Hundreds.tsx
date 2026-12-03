@@ -14,8 +14,8 @@ import { DragItem } from "./DragItem";
 import { Choices } from "./PackTensParts";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
-import { inside, sameSize } from "./packTensLogic";
-import { CRATE_GAP, CRATES_PER_BOX, crateLayout, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
+import { claimSlot, inside, sameSize } from "./packTensLogic";
+import { CRATE_GAP, CRATES_PER_BOX, crateLayout, cratesOnTable, onesShown, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
@@ -45,8 +45,10 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
     onDraft?.({ version: DRAFT_VERSION, misses });
   }, [onDraft, misses]);
 
+  const packedRef = useRef(new Set<number>());
   const pack = (crate: number) => {
     if (step !== "pack" || waiting || closingRef.current || boxRef.current >= CRATES_PER_BOX) return;
+    if (!claimSlot(packedRef.current, crate)) return;
     sfx.snap(boxRef.current);
     boxRef.current += 1;
     setPacked((prev) => (prev.includes(crate) ? prev : [...prev, crate]));
@@ -138,7 +140,8 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
   const testID = `g3-hundreds-l${level ?? 0}-${a}`;
   if (!size) return <View style={styles.root} onLayout={onLayout} testID={testID} />;
 
-  const layout = crateLayout(size, answers.crates, step === "pack");
+  const slots = cratesOnTable(answers.crates, packed, step, boxes);
+  const layout = crateLayout(size, step === "pack" ? CRATES_PER_BOX : Math.max(1, slots.length), step === "pack");
   const shown = (s: AskStep) => ["hundreds", "tens", "ones", "solved"].indexOf(step) > ["hundreds", "tens", "ones"].indexOf(s);
 
   return (
@@ -164,14 +167,14 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
       ) : null}
 
       <View style={[styles.table, step === "tens" ? styles.focus : null]}>
-        {step === "pack" ? null : <Text style={partStyles.head}>Crates of ten</Text>}
+        {step === "pack" || slots.length === 0 ? null : <Text style={partStyles.head}>Crates of ten</Text>}
         <View style={[styles.crates, { width: layout.cols * crateSlot(layout.cell).w + (layout.cols - 1) * CRATE_GAP }]}>
-          {Array.from({ length: answers.crates }, (_, crate) => (
+          {slots.map(({ crate, packed: gone }) => (
             <View key={`crate-${crate}`} style={{ ...crateSlot(layout.cell), alignItems: "center", justifyContent: "center" }}>
-              {packed.includes(crate) ? null : (
-                <DragItem enabled={step === "pack"} onTap={() => pack(crate)} onDrop={(x, y) => dropOnBox(crate, x, y)} hitSlop={Math.max(0, Math.ceil((TARGET - crateSlot(layout.cell).h) / 2))} label={step === "pack" ? "Crate of ten. Tap or drag it into the box" : "Crate of ten"}>
-                  <Crate item={item} cell={layout.cell} bubble={bubbles[`c${crate}`]} />
-                </DragItem>
+              {gone ? null : (
+              <DragItem enabled={step === "pack"} onTap={() => pack(crate)} onDrop={(x, y) => dropOnBox(crate, x, y)} hitSlop={Math.max(0, Math.ceil((TARGET - crateSlot(layout.cell).h) / 2))} label={step === "pack" ? "Crate of ten. Tap or drag it into the box" : "Crate of ten"}>
+                <Crate item={item} cell={layout.cell} bubble={bubbles[`c${crate}`]} />
+              </DragItem>
               )}
             </View>
           ))}
@@ -179,9 +182,13 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
       </View>
 
       <View style={[styles.table, styles.onesRow, step === "ones" ? styles.focus : null]}>
-        {Array.from({ length: answers.ones }, (_, i) => (
-          <Loose key={i} item={item} size={34} bubble={bubbles[`o${i}`]} />
-        ))}
+        {onesShown(step)
+          ? Array.from({ length: answers.ones }, (_, i) => (
+              <Animated.View key={`one-${i}`} entering={POP}>
+                <Loose item={item} size={34} bubble={bubbles[`o${i}`]} />
+              </Animated.View>
+            ))
+          : null}
       </View>
 
       {step === "hundreds" || step === "tens" || step === "ones" ? <Choices key={step} unit={step} target={answers[step]} onPick={answer} /> : null}

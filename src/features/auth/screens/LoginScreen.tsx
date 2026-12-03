@@ -9,14 +9,15 @@ import ScreenShell from "@/components/ui/ScreenShell";
 import { SPLASH_BACKGROUND } from "@/components/backdrops/SplashBackdrop";
 import { ROUTES } from "@/constants/routes";
 import { auth } from "@/services/auth";
+import { restoreFamily } from "@/services/familySync";
 import { actions } from "@/state/store";
 import { colors, fonts } from "@/theme";
 
 import CredentialFields from "../components/CredentialFields";
-import GoogleSignIn from "../components/GoogleSignIn";
+// GOOGLE: import GoogleSignIn from "../components/GoogleSignIn";
 import PasswordUpdatedNote from "../components/PasswordUpdatedNote";
 import { useCredentialsForm } from "../hooks/useCredentialsForm";
-import { googleContinue } from "../utils/googleFlow";
+// GOOGLE: import { googleContinue } from "../utils/googleFlow";
 import { usePasswordUpdatedNote } from "../hooks/usePasswordUpdatedNote";
 
 const ENTER = FadeInDown.springify()
@@ -31,17 +32,18 @@ export default function LoginScreen() {
       const result = await auth.logIn(normalizedIdentifier, password);
       if (!result.ok) return { password: result.message };
       actions.login(normalizedIdentifier);
+      await restoreFamily();
       router.push(ROUTES.profiles);
       return null;
     },
-    google: () => googleContinue(),
+    // GOOGLE: google: () => googleContinue(),
   });
   const {
     busy,
     errors,
     identifier,
     identifierRef,
-    onGoogle,
+    // GOOGLE: onGoogle,
     onIdentifierChange,
     onPasswordChange,
     onSubmit,
@@ -58,7 +60,8 @@ export default function LoginScreen() {
             subtitle={"Hello Parent! Happy to have you back!"}
           />
 
-          <GoogleSignIn busy={busy} onPress={onGoogle} />
+          {/* GOOGLE: Google Sign-In is off: Google's API policy says apps directed primarily at children should not use it. */}
+          {/* GOOGLE: <GoogleSignIn busy={busy} onPress={onGoogle} /> */}
 
           <CredentialFields
             identifierRef={identifierRef}
@@ -117,7 +120,7 @@ export default function LoginScreen() {
                     pressed && styles.linkPressed,
                   ]}
                 >
-                  Register Now!
+                  Register Now
                 </Text>
               )}
             </Pressable>
@@ -136,11 +139,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     minHeight: 48,
     justifyContent: "center",
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
     paddingHorizontal: 2,
   },
-  forgotText: { fontSize: 18, fontFamily: fonts.textSemiBold },
-  link: { color: colors.jgPurple },
+  forgotText: { fontSize: 16, fontFamily: fonts.textBold },
+  link: { color: colors.jgPurple, fontFamily: fonts.textBold },
   linkPressed: { color: "#6a3db8", textDecorationLine: "underline" },
   submit: { marginTop: 16 },
   footer: {
@@ -150,10 +153,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  // Same size as the body text; the link stands out by weight and colour, not size.
   footerText: {
-    fontFamily: fonts.textBold,
-    fontSize: 18,
-    lineHeight: 24,
+    fontFamily: fonts.textSemiBold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.jgOutline,
     textAlign: "center",
   },

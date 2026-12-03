@@ -60,7 +60,8 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
   const handlePlay = useCallback((level: LevelDef) => go(ROUTES.play(level.number)), [go]);
   const handleUnlockDone = useCallback(() => actions.clearJustUnlocked(), []);
 
-  const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleFocusY } = useMapAutoScroll(allDone);
+  const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleContentSizeChange, handleFocusY, handleUserScroll, handleScroll } =
+    useMapAutoScroll(allDone);
 
   const meta = GRADE_META[grade];
   const banner = (
@@ -92,6 +93,10 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           onLayout={handleRegionLayout}
+          onContentSizeChange={handleContentSizeChange}
+          onScrollBeginDrag={handleUserScroll}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           overScrollMode="never"
           bounces={false}
           showsVerticalScrollIndicator={false}
@@ -108,6 +113,7 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
                 unlockLevel={unlockLevel}
                 onUnlockDone={handleUnlockDone}
                 onPlay={handlePlay}
+                levelStars={profile.levelStars}
               />
             </View>
           </View>
@@ -133,6 +139,7 @@ const styles = StyleSheet.create({
   shell: { flex: 1, minHeight: 0 },
   header: { zIndex: 20, flexShrink: 0 },
   scroll: { flex: 1, minHeight: 0 },
-  scrollContent: { flexGrow: 1 },
+  // Room under the first stop, so its label never sits half hidden behind the tab bar.
+  scrollContent: { flexGrow: 1, paddingBottom: 28 },
   section: { flexGrow: 1, width: "100%", maxWidth: 512, alignSelf: "center", justifyContent: "flex-end" },
 });

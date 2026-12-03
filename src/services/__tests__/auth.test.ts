@@ -37,7 +37,7 @@ describe("failure messages", () => {
     ["weak_password", "", /too easy/],
     ["session_not_found", "", /expired/],
     ["over_email_send_rate_limit", "", /Too many codes/],
-    ["unexpected_failure", "Error sending confirmation email", /Continue with Google/],
+    ["unexpected_failure", "Error sending confirmation email", /try again in a few minutes/],
     ["unexpected_failure", "Unexpected status code returned from hook: 502", /promotional messages/],
   ])("explains %s %s", (code, message, expected) => {
     const result = failure({ code, message: message || code }, "fallback");
@@ -81,6 +81,18 @@ describe("sendResetCode never says whether an account exists", () => {
   it.each(["otp_disabled", "user_not_found", "signup_disabled"])("treats %s as sent for a phone", async (code) => {
     mockAuth.signInWithOtp.mockResolvedValue(err(code));
     await expect(auth.sendResetCode("+254700000000")).resolves.toEqual({ ok: true });
+  });
+
+  it("says when the person check failed, rather than that the code couldn't be sent", async () => {
+    const { CaptchaError } = jest.requireActual<typeof import("@/services/captcha")>("@/services/captcha");
+    mockAuth.resetPasswordForEmail.mockResolvedValue(err("captcha_failed"));
+    await expect(auth.sendResetCode("a@gmail.com")).resolves.toEqual({ ok: false, message: expect.stringMatching(/check that you’re a person/) });
+    mockAuth.resetPasswordForEmail.mockRejectedValue(new CaptchaError("timeout"));
+    await expect(auth.sendResetCode("a@gmail.com")).resolves.toEqual({ ok: false, message: expect.stringMatching(/check that you’re a person/) });
+    mockAuth.resetPasswordForEmail.mockRejectedValue(new CaptchaError("cancelled"));
+    await expect(auth.sendResetCode("a@gmail.com")).resolves.toEqual({ ok: false, message: expect.stringMatching(/^Stopped/) });
+    mockAuth.signUp.mockRejectedValue(new CaptchaError("timeout"));
+    await expect(auth.signUp("new@gmail.com", "secret123")).resolves.toEqual({ ok: false, message: expect.stringMatching(/person/) });
   });
 
   it("treats an unknown email as sent", async () => {
@@ -133,7 +145,7 @@ describe("changing the email", () => {
     mockAuth.signInWithPassword.mockResolvedValue(ok);
     mockAuth.updateUser.mockResolvedValue(ok);
     await expect(auth.requestEmailChange("old@gmail.com", "secret123", "new@gmail.com")).resolves.toEqual({ ok: true });
-    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({ email: "old@gmail.com", password: "secret123" });
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({ email: "old@gmail.com", password: "secret123", options: { captchaToken: undefined } });
     expect(mockAuth.updateUser).toHaveBeenCalledWith({ email: "new@gmail.com" });
   });
 

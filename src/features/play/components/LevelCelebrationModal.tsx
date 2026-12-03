@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import {
@@ -14,13 +14,11 @@ import Panel from "@/components/ui/Panel";
 import SpokenText from "@/components/ui/SpokenText";
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
-import { CHEERS } from "@/services/voice/voiceClips";
 import type { BadgeDef } from "@/data/badges";
 import type { Grade } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
 export interface LevelCelebrationModalProps {
-  childName: string;
   treasure: StoryStop | null;
   treasureCount: number;
   open: boolean;
@@ -31,7 +29,7 @@ export interface LevelCelebrationModalProps {
   questTask?: string;
   badge: BadgeDef | null;
   starsEarned: number;
-  starsTotal: number;
+  bestStars: number;
   reduced: boolean;
   onHighFive?: () => void;
   nextLabel: string;
@@ -58,7 +56,6 @@ function heroSize(count: number): number {
 }
 
 function Body({
-  childName,
   treasure,
   treasureCount,
   questTask,
@@ -66,7 +63,7 @@ function Body({
   levelNumber,
   badge,
   starsEarned,
-  starsTotal,
+  bestStars,
   reduced,
   nextLabel,
   onHighFive,
@@ -81,21 +78,19 @@ function Body({
   }, []);
 
   const missionLine = treasure ? treasure.done(treasureCount) : null;
-  const [cheer] = useState(
-    () => CHEERS[Math.floor(Math.random() * CHEERS.length)],
-  );
-  const doneLine = missionLine ? `${missionLine} ${cheer.text}` : null;
+  // Brijo says only the line recorded for this level. A separate cheer clip in another tone sounded stitched on.
+  const doneLine = missionLine;
   useEffect(() => {
     if (!missionLine) return;
     const timer = setTimeout(
-      () => narration.done(missionLine, cheer, grade, levelNumber),
+      () => narration.done(missionLine, grade, levelNumber),
       700,
     );
     return () => {
       clearTimeout(timer);
       narration.stop();
     };
-  }, [missionLine, cheer, grade, levelNumber]);
+  }, [missionLine, grade, levelNumber]);
 
   const claim = () => {
     if (claimedRef.current) return;
@@ -112,11 +107,8 @@ function Body({
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
       <Panel style={styles.panel}>
         <View style={styles.tag}>
-          <Text style={styles.tagText}>{`Level ${levelNumber} done`}</Text>
+          <Text style={styles.tagText} accessibilityRole="header">{`Level ${levelNumber} done`}</Text>
         </View>
-        <Text style={styles.title} accessibilityRole="header">
-          {`You did it, ${childName}!`}
-        </Text>
 
         {treasure ? (
           <View
@@ -143,7 +135,7 @@ function Body({
         <View style={styles.rewards}>
           <RewardStars
             earned={starsEarned}
-            total={starsTotal}
+            best={bestStars}
             reduced={reduced}
           />
           {badge ? (
@@ -191,14 +183,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.textSemiBold,
     fontSize: 13,
     color: colors.white,
-  },
-  title: {
-    fontFamily: fonts.textBold,
-    fontSize: 32,
-    lineHeight: 38,
-    color: colors.atTeal,
-    textAlign: "center",
-    marginTop: -6,
   },
   hero: {
     alignItems: "center",

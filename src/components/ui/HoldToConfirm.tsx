@@ -4,6 +4,7 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming
 import { scheduleOnRN } from "react-native-worklets";
 
 import { GROWN_UP, InfoIcon } from "@/components/ui/GrownUpNote";
+import { activateProps } from "@/services/a11y";
 import { sfx } from "@/services/audio";
 import { colors, fonts } from "@/theme";
 
@@ -18,9 +19,15 @@ export interface HoldToConfirmProps {
   compact?: boolean;
   /** Full-width row with the icon in a badge and a second line under the label, for lists of grown-up actions. */
   hint?: string;
+  /** Called when the button is let go before the hold finishes, to remind people to keep holding. */
+  onEarlyRelease?: () => void;
+  /** Shows a switch on the right of a row, on or off, matching the app's other grown-up switches. */
+  switchOn?: boolean;
+  /** "card" draws the row on white, for use inside a light card rather than a plum one. */
+  surface?: "plum" | "card";
 }
 
-export default function HoldToConfirm({ label, icon, onConfirm, holdMs = 2000, tone = "grownUp", compact = false, hint }: Readonly<HoldToConfirmProps>) {
+export default function HoldToConfirm({ label, icon, onConfirm, holdMs = 2000, tone = "grownUp", compact = false, hint, onEarlyRelease, switchOn, surface = "plum" }: Readonly<HoldToConfirmProps>) {
   const progress = useSharedValue(0);
   const fillStyle = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
 
@@ -36,28 +43,41 @@ export default function HoldToConfirm({ label, icon, onConfirm, holdMs = 2000, t
     );
   };
   const stop = () => {
+    if (progress.get() < 1) onEarlyRelease?.();
     cancelAnimation(progress);
     progress.set(withTiming(0, { duration: 200 }));
   };
 
+  // A switch is always a full-width, left-aligned row, so its on/off state shows whether or not it has a hint line.
+  const asRow = hint !== undefined || switchOn !== undefined;
   return (
     <Pressable
       onPressIn={start}
       onPressOut={stop}
-      accessibilityRole="button"
+      accessibilityRole={switchOn === undefined ? "button" : "switch"}
+      accessibilityState={switchOn === undefined ? undefined : { checked: switchOn }}
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
       accessibilityHint={`Press and hold for ${Math.round(holdMs / 1000)} seconds`}
-      onAccessibilityTap={confirm}
-      style={[styles.pill, tone === "danger" && styles.dangerPill, compact && styles.compact, hint ? styles.row : null]}
+      {...activateProps(confirm)}
+      style={[styles.pill, tone === "danger" && styles.dangerPill, compact && styles.compact, asRow ? styles.row : null, surface === "card" && styles.onCard]}
     >
       <Animated.View style={[styles.fill, tone === "danger" && styles.dangerFill, fillStyle]} />
-      {hint ? (
+      {asRow ? (
         <View style={styles.rowContent}>
           <View style={[styles.badge, tone === "danger" && styles.dangerBadge]}>{icon ?? <InfoIcon />}</View>
           <View style={styles.rowText}>
             <Text style={[styles.rowLabel, tone === "danger" && styles.dangerLabel]}>{label}</Text>
-            <Text style={[styles.rowHint, tone === "danger" && styles.dangerHint]}>{hint}</Text>
+            {hint ? <Text style={[styles.rowHint, tone === "danger" && styles.dangerHint]}>{hint}</Text> : null}
           </View>
+          {switchOn === undefined ? null : (
+            <View
+              style={[styles.track, switchOn && styles.trackOn]}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <View style={[styles.knob, switchOn && styles.knobOn]} />
+            </View>
+          )}
         </View>
       ) : (
         <View style={styles.content}>
@@ -88,6 +108,11 @@ const styles = StyleSheet.create({
   dangerFill: { backgroundColor: "rgba(0,0,0,0.25)" },
   dangerLabel: { fontFamily: fonts.textBold, color: colors.white },
   row: { alignSelf: "stretch", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, minHeight: 68 },
+  onCard: { backgroundColor: colors.white },
+  track: { width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: colors.locked, justifyContent: "center" },
+  trackOn: { backgroundColor: GROWN_UP.border },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white },
+  knobOn: { alignSelf: "flex-end", backgroundColor: GROWN_UP.ink },
   rowContent: { flexDirection: "row", alignItems: "center", gap: 14 },
   badge: {
     width: 40,

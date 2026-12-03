@@ -8,7 +8,7 @@ import { styles } from "../styles";
 import type { BoardLayout } from "../types";
 import { EASE_IN_OUT, keyframes } from "../utils/motion";
 import { NumberTile } from "./NumberTile";
-import { SPARKLES, Sparkle } from "./Sparkle";
+import CapBurst from "@/components/celebration/CapBurst";
 
 interface EquationStripProps {
   target: number;
@@ -52,7 +52,7 @@ export function EquationStrip({ target, topFull, palActive, solved, layout: L, r
         {op("=")}
         <NumberTile value={target} tone={solved ? "win" : "total"} size={tile} fontSize={fontSize} />
       </Animated.View>
-      {solved ? SPARKLES.map((s) => <Sparkle key={`${s.left}:${s.top}`} {...s} />) : null}
+      {solved && !reduced ? <CapBurst size={L.eqH * 3.2} /> : null}
     </View>
   );
 }

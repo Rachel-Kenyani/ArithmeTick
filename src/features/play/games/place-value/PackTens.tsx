@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
 import type { GradeModuleProps } from "@/types/domain";
 import { colors } from "@/theme";
 
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Prompt, partStyles, type Bubble } from "./parts";
 import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, slotsOnTable, type Step } from "./packTensLogic";
 import { Choices, LooseSlot, PackCrate } from "./PackTensParts";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
 const AUTO_STEP_MS = 160;
-const SOLVED_HANDOFF_MS = 1400;
 const POP = ZoomIn.springify()
   .stiffness(380)
   .damping(20)

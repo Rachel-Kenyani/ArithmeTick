@@ -1,6 +1,6 @@
 import { Easing, ReduceMotion, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 
-import type { Flight, SpringCfg } from "../types";
+import type { Flight, SpringCfg } from "@/features/play/games/ten-frame/types";
 
 export const RM = ReduceMotion.Never;
 export const spring = (stiffness: number, damping: number): SpringCfg => ({ stiffness, damping, mass: 1, reduceMotion: RM });

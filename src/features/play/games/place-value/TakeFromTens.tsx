@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn, ZoomOut } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import BasketArt from "@/components/illustrations/BasketArt";
 import { sfx } from "@/services/audio";
@@ -8,17 +9,16 @@ import { narration } from "@/services/voice/narration";
 import type { PlaceValueProps } from "@/types/domain";
 import { colors } from "@/theme";
 
-import { CountBubble } from "../ten-frame/components/CountBubble";
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
+
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { answerSummary, claimGive, needsOpening, plural } from "./packTensLogic";
 import { Crate, Equation, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "giveCrates" | "open" | "giveOnes" | "tens" | "ones" | "solved";
 
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1400;
 const SHORT_COUNT_MS = 1200;
 const QUIET_FALLBACK_MS = 2500;
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);

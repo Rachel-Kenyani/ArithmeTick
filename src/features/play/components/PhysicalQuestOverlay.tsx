@@ -24,7 +24,7 @@ import { GROWN_UP, InfoIcon } from "@/components/ui/GrownUpNote";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import SpokenText from "@/components/ui/SpokenText";
 import { SpeechIcon } from "@/components/ui/icons";
-import { CapFace } from "@/features/play/games/ten-frame/components/CapFace";
+import { CapFace } from "@/features/play/games/shared/components/CapFace";
 import { sfx } from "@/services/audio";
 import { narration, wordsOf } from "@/services/voice/narration";
 import type { Grade, QuestTask } from "@/types/domain";

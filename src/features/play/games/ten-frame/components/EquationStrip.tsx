@@ -3,11 +3,11 @@ import { Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import { TARGET_TOP } from "../constants";
-import { useBreath } from "../hooks/useBreath";
+import { useBreath } from "@/features/play/games/shared/hooks/useBreath";
 import { styles } from "../styles";
 import type { BoardLayout } from "../types";
-import { EASE_IN_OUT, keyframes } from "../utils/motion";
-import { NumberTile } from "./NumberTile";
+import { EASE_IN_OUT, keyframes } from "@/features/play/games/shared/motion";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
 import CapBurst from "@/components/celebration/CapBurst";
 
 interface EquationStripProps {

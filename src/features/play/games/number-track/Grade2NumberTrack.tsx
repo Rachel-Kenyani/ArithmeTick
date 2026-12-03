@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
@@ -8,17 +9,16 @@ import type { NumberTrackProps } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { keyframes } from "../ten-frame/utils/motion";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { keyframes } from "@/features/play/games/shared/motion";
 import { useCalmMotion } from "@/hooks/useCalm";
 
 import { followCount } from "./followCount";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 const STONES = 10;
-const COUNT_STEP_MS = 1200;
+const SILENT_COUNT_STEP_MS = 1200;
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1400;
 const MAX_SILENT_MS = 3000;
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
 
@@ -67,8 +67,8 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
   const countAloud = (run: number[], then: () => void) => {
     stopFollowing.current?.();
     if (!narration.isVoiceOn() || run.length === 0) {
-      run.forEach((n, i) => hop(n, i * COUNT_STEP_MS));
-      schedule(then, run.length * COUNT_STEP_MS);
+      run.forEach((n, i) => hop(n, i * SILENT_COUNT_STEP_MS));
+      schedule(then, run.length * SILENT_COUNT_STEP_MS);
       return;
     }
     const follower = followCount(

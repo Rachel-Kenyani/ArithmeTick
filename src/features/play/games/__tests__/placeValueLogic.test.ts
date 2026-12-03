@@ -1,7 +1,7 @@
 import { choicesFor, columnTerms, columnTotals, digitsOf, nextStep } from "../place-value/columnsLogic";
 import { cratesOnTable, onesShown, splitHundreds, nextAsk } from "../place-value/hundredsLogic";
 import { around, claimSlot, inside, plural, promptFor, slotsOnTable } from "../place-value/packTensLogic";
-import { sameSize } from "../useMeasuredSize";
+import { sameSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 // Jest moves this above the imports when it runs, so the logic modules see the stand-in chart height.
 jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));

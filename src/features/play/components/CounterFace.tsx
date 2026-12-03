@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import TreasureArt, { type TreasureId } from "@/components/illustrations/TreasureArt";
-import { CapFace } from "@/features/play/games/ten-frame/components/CapFace";
+import { CapFace } from "@/features/play/games/shared/components/CapFace";
 
 export type CounterItem = TreasureId | "cap";
 

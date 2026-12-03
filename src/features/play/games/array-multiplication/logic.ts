@@ -43,7 +43,6 @@ export function missLine(kind: MissKind, pz: Puzzle): string {
   return `Not quite. Brijo needs ${pz.rows} rows, with ${pz.cols} seeds in each row.`;
 }
 
-
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function normalizePuzzle(rows = DEFAULT_ROWS, cols = DEFAULT_COLS): Puzzle {
@@ -67,7 +66,6 @@ export function dimsAt(x: number, y: number, pitch: number, limits: DimLimits): 
 export function constrain(dims: Dims, limits: DimLimits): Dims {
   return { rows: clamp(dims.rows, limits.minRows, limits.maxRows), cols: clamp(dims.cols, 1, limits.maxCols) };
 }
-
 
 export function answerChoices(pz: Puzzle): number[] {
   const options = new Set([pz.count, pz.rows + pz.cols, pz.count + pz.cols]);

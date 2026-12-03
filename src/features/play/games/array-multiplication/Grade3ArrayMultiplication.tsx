@@ -9,9 +9,9 @@ import type { ArrayProps, LevelDraft } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
 import { partStyles } from "../place-value/parts";
-import { DoneButton } from "../ten-frame/components/DoneButton";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { DoneButton } from "@/features/play/games/shared/components/DoneButton";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { ArrayBuilder, SKIP_W } from "./ArrayBuilder";
 import {
   LIMITS,
@@ -30,7 +30,7 @@ import {
   type Puzzle,
 } from "./logic";
 import { useCalmMotion } from "@/hooks/useCalm";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Phase = "build" | "show" | "locked" | "answer" | "solved";
 

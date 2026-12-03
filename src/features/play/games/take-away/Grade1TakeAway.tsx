@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import BasketArt from "@/components/illustrations/BasketArt";
 import CounterFace, {
@@ -16,13 +17,13 @@ import { sfx } from "@/services/audio";
 import type { TakeAwayProps } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
-import { CountBubble } from "../ten-frame/components/CountBubble";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { COUNT_STEP_MS, DONE_GAP, DONE_H } from "../ten-frame/constants";
-import { useBoardLayout } from "../ten-frame/hooks/useBoardLayout";
-import { WhiteTenFrame } from "../ten-frame/components/WhiteTenFrame";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { keyframes } from "../ten-frame/utils/motion";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+import { DONE_GAP, DONE_H } from "../ten-frame/constants";
+import { useBoardLayout } from "@/features/play/games/shared/hooks/useBoardLayout";
+import { WhiteTenFrame } from "@/features/play/games/shared/components/WhiteTenFrame";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { keyframes } from "@/features/play/games/shared/motion";
 import { useCalmMotion } from "@/hooks/useCalm";
 
 type Step = "watch" | "count" | "solved";
@@ -36,7 +37,6 @@ interface Fx {
 
 const DRAFT_VERSION = 3;
 const SLOTS = Array.from({ length: 10 }, (_, i) => i);
-const SOLVED_HANDOFF_MS = 1400;
 const TAKE_STEP_MS = 700;
 const TAKE_START_MS = 500;
 const POP_IN = ZoomIn.springify()

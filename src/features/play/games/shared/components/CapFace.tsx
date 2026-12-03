@@ -3,8 +3,8 @@ import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 
-import type { PaletteKey } from "../types";
-import { RM } from "../utils/motion";
+import type { PaletteKey } from "@/features/play/games/ten-frame/types";
+import { RM } from "@/features/play/games/shared/motion";
 
 const PALETTES: Record<
   PaletteKey,

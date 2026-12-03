@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
-import { useBreath } from "../hooks/useBreath";
+import { useBreath } from "@/features/play/games/shared/hooks/useBreath";
 import { styles } from "../styles";
 import { PopIn } from "./PopIn";
 

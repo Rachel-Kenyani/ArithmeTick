@@ -3,7 +3,7 @@ import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 
 import { colors, fonts } from "@/theme";
 
-import { NumberTile } from "../ten-frame/components/NumberTile";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
 
 export type Place = "hundreds" | "tens" | "ones";
 

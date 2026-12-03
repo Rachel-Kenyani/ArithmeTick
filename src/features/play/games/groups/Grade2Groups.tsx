@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
@@ -9,15 +10,14 @@ import { colors, fonts } from "@/theme";
 
 import { DragItem } from "../place-value/DragItem";
 import { FullBadge, Loose, Prompt, TARGET, partStyles, type Bubble } from "../place-value/parts";
-import { CountBubble } from "../ten-frame/components/CountBubble";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "plant" | "answer" | "solved";
 
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1400;
 const SKIP_STEP_MS = 1200;
 const SOIL = "#8A5A33";
 const SOIL_DEEP = "#5E3B1E";

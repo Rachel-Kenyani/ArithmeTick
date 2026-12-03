@@ -4,6 +4,7 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { FadeIn } from "react-native-reanimated";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Text as SvgText } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { CHAPATI_EDGE, ChapatiBody } from "@/components/illustrations/ChapatiArt";
 import { sfx } from "@/services/audio";
@@ -13,15 +14,14 @@ import { colors, fonts } from "@/theme";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
 import { followCount } from "../number-track/followCount";
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { QUARTERS, chapatiPieces, pieceGap, type Cut } from "./chapatiLogic";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "cut" | "name" | "solved";
 
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1600;
 const COUNT_HOLD_MS = 1400;
 const MAX_SILENT_MS = 3000;
 const CUTS: readonly Cut[] = ["down", "across"];

@@ -4,7 +4,7 @@ import { withDelay, withSequence, withSpring, withTiming } from "react-native-re
 import { DEMO_AFTER_MS, DEMO_EVERY_MS, INVITE_EVERY_MS } from "../constants";
 import { firstTrayCap } from "../logic/caps";
 import type { CapMotion, FxKind, Pt } from "../types";
-import { EASE_IN_OUT, SPRING_RETURN } from "../utils/motion";
+import { EASE_IN_OUT, SPRING_RETURN } from "@/features/play/games/shared/motion";
 
 const DEMO_REACH = 0.8;
 

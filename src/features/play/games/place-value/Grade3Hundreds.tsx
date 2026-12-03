@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import type { CounterItem } from "@/features/play/components/CounterFace";
 import { sfx } from "@/services/audio";
 import type { HundredsProps } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
-import { CountBubble } from "../ten-frame/components/CountBubble";
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
+
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { DragItem } from "./DragItem";
 import { Choices } from "./PackTensParts";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
 import { claimSlot, inside } from "./packTensLogic";
 import { CRATE_GAP, CRATES_PER_BOX, crateLayout, cratesOnTable, onesShown, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
 const AUTO_STEP_MS = 140;
-const SOLVED_HANDOFF_MS = 1600;
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
 
 export default function Grade3Hundreds({ level, a, item = "mango", palActive, waiting = false, onStruggle, onAttempt, onSolved, draft, onDraft }: Readonly<HundredsProps>) {

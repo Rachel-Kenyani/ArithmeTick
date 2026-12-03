@@ -11,8 +11,8 @@ import { CheckIcon } from "@/components/ui/icons";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
 import { CLOCK_STEPS, clockExplanation, clockMinuteTarget, clockStepPrompt, type ClockStage } from "./clockLogic";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const HINT_AFTER = 2;

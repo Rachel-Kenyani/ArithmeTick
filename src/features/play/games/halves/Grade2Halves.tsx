@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import MonkeyArt from "@/components/illustrations/MonkeyArt";
 import { sfx } from "@/services/audio";
@@ -9,15 +10,14 @@ import { colors, fonts } from "@/theme";
 
 import { DragItem } from "../place-value/DragItem";
 import { FullBadge, Loose, Prompt, TARGET, partStyles, type Bubble } from "../place-value/parts";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { useMeasuredSize } from "../useMeasuredSize";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "share" | "answer" | "solved";
 
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1400;
 const MONKEYS = [
   { id: "monkey-1", tone: "#8a5a33" },
   { id: "monkey-2", tone: "#6b4a2e" },

@@ -1,8 +1,9 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
 
-import { CAP_COUNT, COUNT_STEP_MS, SOLVED_HANDOFF_MS, STRUGGLE_REMOVALS, TARGET_TOP } from "../constants";
+import { CAP_COUNT, STRUGGLE_REMOVALS, TARGET_TOP } from "../constants";
 import type { FxKind } from "../types";
 import type { GameRefs } from "./useGameRefs";
 

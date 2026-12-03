@@ -59,3 +59,14 @@ export function crateLayout(size: { w: number; h: number }, crates: number, pack
   }
   return best;
 }
+
+/**
+ * The crates on the table. While packing, only the next box's worth (10) is out, so each crate is big enough to tap
+ * and a child can't overfill a box; the rest wait off the table. Afterwards every unpacked crate shows.
+ */
+export function cratesOnTable(total: number, packed: readonly number[], packing: boolean): { shown: number[]; waiting: number } {
+  const unpacked = Array.from({ length: total }, (_, i) => i).filter((i) => !packed.includes(i));
+  if (!packing) return { shown: unpacked, waiting: 0 };
+  const shown = unpacked.slice(0, CRATES_PER_BOX);
+  return { shown, waiting: unpacked.length - shown.length };
+}

@@ -5,8 +5,9 @@ import { HOLD_STEPS, SFX_ASSETS, type SfxName } from "@/services/audio/sfxAssets
 
 /**
  * Sound-effect players kept ready, newest last. Android allows only so many audio players at once; with one per sound
- * (29, including 10 hold ticks) Brijo's voice ran out of room after the first hold-to-confirm and went silent. Only the
- * most recent few are kept, and the oldest is released when a new sound is needed.
+ * (29, including 10 hold ticks) Brijo's voice ran out of room and went silent. At most six are ever made: when a new
+ * sound is needed, the oldest player is loaded with it instead of being closed, since closing and opening players
+ * while counting left Android short of players too.
  */
 const players = new Map<SfxName, AudioPlayer>();
 const MAX_SFX_PLAYERS = 6;
@@ -18,12 +19,12 @@ function playerFor(name: SfxName): AudioPlayer {
     players.set(name, cached);
     return cached;
   }
-  while (players.size >= MAX_SFX_PLAYERS) {
-    const [oldest, player] = players.entries().next().value as [SfxName, AudioPlayer];
+  if (players.size >= MAX_SFX_PLAYERS) {
+    const [oldest, reused] = players.entries().next().value as [SfxName, AudioPlayer];
     players.delete(oldest);
-    try {
-      player.remove();
-    } catch {}
+    reused.replace(SFX_ASSETS[name]);
+    players.set(name, reused);
+    return reused;
   }
   const created = createAudioPlayer(SFX_ASSETS[name], { keepAudioSessionActive: true });
   players.set(name, created);

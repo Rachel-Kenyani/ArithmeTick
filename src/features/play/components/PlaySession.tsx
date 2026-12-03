@@ -88,7 +88,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
         </View>
       </View>
 
-      {storyOpen && story ? <StoryIntro story={story} grade={level.grade} level={level.number} scene={sceneFor(story, level)} onStart={() => setStoryOpen(false)} /> : null}
+      {storyOpen && story ? <StoryIntro story={story} grade={level.grade} level={level.number} scene={sceneFor(story, level)} onStart={() => setStoryOpen(false)} onBack={goHome} /> : null}
 
       <LevelCelebrationModal
         treasure={story}

@@ -2,7 +2,6 @@ import { Pressable, StyleSheet } from "react-native";
 import Animated, { withSpring } from "react-native-reanimated";
 
 import CurrentRing from "@/features/home/components/level-node/CurrentRing";
-import DoneStars from "@/features/home/components/level-node/DoneStars";
 import LevelCoin from "@/features/home/components/level-node/LevelCoin";
 import StopLabels from "@/features/home/components/level-node/StopLabels";
 import { ABOVE, BELOW, SPRING, STATUS_WORD, coinRadius, platformHeight, platformWidth } from "@/features/home/components/level-node/constants";
@@ -61,7 +60,6 @@ export default function LevelNode({ level, status, stars, size, x, y, side, pop 
         style={StyleSheet.absoluteFill}
       >
         {status === "current" ? <CurrentRing left={coinLeft} width={platformW} height={platformH} radius={radius} reduceMotion={reduceMotion} /> : null}
-        {status === "done" ? <DoneStars height={platformH} big={big} earned={stars} /> : null}
 
         <LevelCoin
           level={level}
@@ -77,7 +75,7 @@ export default function LevelNode({ level, status, stars, size, x, y, side, pop 
           onFlyDone={endFly}
         />
 
-        <StopLabels status={status} height={platformH} title={level.title} reduceMotion={reduceMotion} />
+        <StopLabels status={status} height={platformH} title={level.title} reduceMotion={reduceMotion} stars={stars} big={big} />
       </Pressable>
     </Animated.View>
   );

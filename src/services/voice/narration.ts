@@ -1,4 +1,4 @@
-import { createAudioPlayer } from "expo-audio";
+import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 
 import {
@@ -106,37 +106,49 @@ function fitStarts(starts: number[], durationMs: number): number[] {
   );
 }
 
+/**
+ * Brijo has one voice player for the life of the app, and each clip is loaded into it in turn. Android can only run a
+ * handful of audio players at once: opening one per clip (13 for a count to 13) used them all up, and then the voice
+ * and the sound effects went silent until the app restarted.
+ */
+let voicePlayer: AudioPlayer | null = null;
+let voiceSubscription: { remove: () => void } | null = null;
+
+function voice(): AudioPlayer {
+  voicePlayer ??= createAudioPlayer(null, { keepAudioSessionActive: true });
+  return voicePlayer;
+}
+
+function quietVoice() {
+  voiceSubscription?.remove();
+  voiceSubscription = null;
+  try {
+    voicePlayer?.pause();
+  } catch {}
+}
+
+/** A status the player sends just after a clip is swapped in can still describe the clip before; this long is ignored. */
+const STALE_STATUS_MS = 150;
+
 function playParts(text: string, parts: Part[], ticket: number) {
   const shown = wordsOf(text);
-  const players = parts.map((p) =>
-    VOICE_CLIPS[p.id] === undefined
-      ? null
-      : createAudioPlayer(VOICE_CLIPS[p.id] as number, { keepAudioSessionActive: true }),
-  );
-  const release = () =>
-    players.forEach((p) => {
-      try {
-        p?.pause();
-      } catch {}
-      try {
-        p?.remove();
-      } catch {}
-    });
-  stopSequence = release;
+  stopSequence = quietVoice;
 
   const start = (index: number) => {
     if (ticket !== run) return;
+    quietVoice();
     if (index >= parts.length) {
-      release();
       stopSequence = null;
       return;
     }
+    stopSequence = quietVoice;
     const part = parts[index];
-    const next = players[index];
-    if (!next) {
+    const source = VOICE_CLIPS[part.id];
+    if (source === undefined) {
       speak(text, ticket, part.from, part.to, () => start(index + 1));
       return;
     }
+    const player = voice();
     const read: number[] = [];
     for (let i = part.from; i < part.to; i++) read.push(i);
     const heard = VOICE_WORDS[part.id];
@@ -147,38 +159,21 @@ function playParts(text: string, parts: Part[], ticket: number) {
             heard,
           )
         : null;
-    let starts: number[] | null = null;
-    let begun = false;
     let finished = false;
+    let fitted = false;
+    let times = aligned;
+    const startedAt = Date.now();
 
-    const go = () => {
-      if (begun || ticket !== run) return;
-      begun = true;
-      starts = aligned ? fitStarts(aligned, next.duration * 1000) : null;
-      let first: SpokenRange | null = null;
-      if (starts) {
-        first = { text, from: read[0], to: read[0] + 1 };
-      } else if (read.length) {
-        first = { text, from: part.from, to: part.to };
-      }
-      publish(first);
-      if (starts) {
-        const times = starts;
-        ticker = setInterval(() => {
-          if (ticket !== run || finished) return;
-          const ms = next.currentTime * 1000;
-          let w = 0;
-          while (w + 1 < times.length && times[w + 1] <= ms) w++;
-          publish({ text, from: read[w], to: read[w] + 1 });
-        }, TICK_MS);
-      }
-      next.play();
-    };
+    let first: SpokenRange | null = null;
+    if (aligned) {
+      first = { text, from: read[0], to: read[0] + 1 };
+    } else if (read.length) {
+      first = { text, from: part.from, to: part.to };
+    }
+    publish(first);
 
-    next.addListener("playbackStatusUpdate", (status) => {
-      if (ticket !== run) return;
-      if (status.isLoaded && !begun) go();
-      if (!status.didJustFinish || finished) return;
+    const finish = () => {
+      if (finished || ticket !== run) return;
       finished = true;
       if (ticker) clearInterval(ticker);
       ticker = null;
@@ -197,8 +192,29 @@ function playParts(text: string, parts: Part[], ticket: number) {
         },
         last ? HOLD_LAST_MS : 0,
       );
+    };
+
+    voiceSubscription = player.addListener("playbackStatusUpdate", (status) => {
+      if (ticket !== run || Date.now() - startedAt < STALE_STATUS_MS) return;
+      if (status.didJustFinish) finish();
     });
-    if (next.isLoaded) go();
+    player.replace(source as number);
+    void player.seekTo(0);
+    player.play();
+
+    if (aligned) {
+      ticker = setInterval(() => {
+        if (ticket !== run || finished || !times) return;
+        if (!fitted && player.duration > 0) {
+          fitted = true;
+          times = fitStarts(times, player.duration * 1000);
+        }
+        const ms = player.currentTime * 1000;
+        let w = 0;
+        while (w + 1 < times.length && times[w + 1] <= ms) w++;
+        publish({ text, from: read[w], to: read[w] + 1 });
+      }, TICK_MS);
+    }
   };
   start(0);
 }

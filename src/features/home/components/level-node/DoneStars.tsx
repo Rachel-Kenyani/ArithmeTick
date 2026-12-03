@@ -1,31 +1,28 @@
 import { StyleSheet, View } from "react-native";
 
 import { StarIcon } from "@/components/ui/icons";
-import { ABOVE, starSize } from "@/features/home/components/level-node/constants";
 
-/** A finished level's best stars above its coin; missing ones are pale, so there's a reason to come back. */
-export default function DoneStars({ height, big, earned = 3 }: Readonly<{ height: number; big: boolean; earned?: number }>) {
+/**
+ * A finished level's stars, shown under its name: all three drawn, earned ones gold and missing ones grey, so there's
+ * a reason to come back. Under the name, not above the coin, so they never run into the next level's labels.
+ */
+export default function DoneStars({ big, earned = 3 }: Readonly<{ big: boolean; earned?: number }>) {
+  const size = big ? 20 : 18;
   return (
-    <View pointerEvents="none" style={[styles.stars, { left: 0, right: 0, bottom: ABOVE + height + 4 }]}>
-      {[-16, 0, 16].map((tilt, i) => (
-        <View
-          key={tilt}
-          style={
-            tilt === 0 ? { marginHorizontal: -1, transform: [{ translateY: -4 }] } : { transform: [{ rotate: `${tilt}deg` }] }
-          }
-        >
-          <StarIcon
-            size={starSize(tilt, big)}
-            fill={i < earned ? "#ffd54a" : "rgba(255,255,255,0.7)"}
-            stroke={i < earned ? "#1b1b1b" : "rgba(0,79,74,0.35)"}
-            strokeWidth={1.7}
-          />
-        </View>
+    <View style={styles.row} accessible accessibilityLabel={`${earned} of 3 stars`}>
+      {[0, 1, 2].map((i) => (
+        <StarIcon
+          key={`star-${i}`}
+          size={size}
+          fill={i < earned ? "#ffd54a" : "#d6dedc"}
+          stroke={i < earned ? "#1b1b1b" : "#93a6a2"}
+          strokeWidth={1.7}
+        />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stars: { position: "absolute", flexDirection: "row", justifyContent: "center", alignItems: "flex-end" },
+  row: { flexDirection: "row", justifyContent: "center", gap: 3, marginTop: 4 },
 });

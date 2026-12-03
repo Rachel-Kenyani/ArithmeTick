@@ -60,7 +60,7 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
   const handlePlay = useCallback((level: LevelDef) => go(ROUTES.play(level.number)), [go]);
   const handleUnlockDone = useCallback(() => actions.clearJustUnlocked(), []);
 
-  const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleContentSizeChange, handleFocusY, handleUserScroll } =
+  const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleContentSizeChange, handleFocusY, handleUserScroll, handleScroll } =
     useMapAutoScroll(allDone);
 
   const meta = GRADE_META[grade];
@@ -95,6 +95,8 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
           onLayout={handleRegionLayout}
           onContentSizeChange={handleContentSizeChange}
           onScrollBeginDrag={handleUserScroll}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           overScrollMode="never"
           bounces={false}
           showsVerticalScrollIndicator={false}

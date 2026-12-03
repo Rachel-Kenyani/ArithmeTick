@@ -26,6 +26,8 @@ interface StoryIntroProps {
   level: number;
   scene: StoryScene;
   onStart: () => void;
+  /** Leaves for the map without playing, so a child who opened the wrong level isn't made to start it first. */
+  onBack: () => void;
 }
 
 export default function StoryIntro({
@@ -34,6 +36,7 @@ export default function StoryIntro({
   level,
   scene,
   onStart,
+  onBack,
 }: Readonly<StoryIntroProps>) {
   const line = story.ask;
 
@@ -75,6 +78,10 @@ export default function StoryIntro({
 
           <Button trailing="arrow" onPress={onStart}>
             Let&apos;s go!
+          </Button>
+
+          <Button variant="white" size="md" onPress={onBack} accessibilityLabel="Back to map">
+            Back to map
           </Button>
         </Panel>
       </View>

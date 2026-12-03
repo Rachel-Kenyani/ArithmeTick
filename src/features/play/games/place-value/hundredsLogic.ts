@@ -59,3 +59,32 @@ export function crateLayout(size: { w: number; h: number }, crates: number, pack
   }
   return best;
 }
+
+/**
+ * The crates on the table, as slots. While packing, only the current box's ten are out: a packed crate leaves an empty
+ * slot rather than letting the next crate slide in, so nothing shifts under a fast tap and a tapped crate is plainly
+ * gone. The next ten come out once the box closes. The crates left over come out only when the question is about
+ * them (tens), and stay for the questions after.
+ */
+export function cratesOnTable(
+  total: number,
+  packed: readonly number[],
+  step: HundredsStep,
+  boxesClosed: number,
+): { crate: number; packed: boolean }[] {
+  if (step === "pack") {
+    const start = boxesClosed * CRATES_PER_BOX;
+    const end = Math.min(total, start + CRATES_PER_BOX);
+    if (end - start < CRATES_PER_BOX) return [];
+    return Array.from({ length: end - start }, (_, i) => ({ crate: start + i, packed: packed.includes(start + i) }));
+  }
+  if (step === "hundreds") return [];
+  return Array.from({ length: total }, (_, i) => i)
+    .filter((i) => !packed.includes(i))
+    .map((crate) => ({ crate, packed: false }));
+}
+
+/** The loose ones show only from the question about them, so they don't appear from nowhere while packing. */
+export function onesShown(step: HundredsStep): boolean {
+  return step === "ones" || step === "solved";
+}

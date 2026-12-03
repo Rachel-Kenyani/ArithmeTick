@@ -49,8 +49,9 @@ export function usePlaySession(profile: ChildProfile, level: LevelDef) {
   /** When the last wrong answer was given, so the play area can show a "Not quite" message for it. */
   const [missedAt, setMissedAt] = useState<number | null>(null);
   const handleAttempt = useCallback(
-    ({ target, answer, correct }: { target: number; answer: number; correct: boolean }) => {
+    ({ target, answer, correct, revealed }: { target: number; answer: number; correct: boolean; revealed?: boolean }) => {
       actions.logAttempt(profileId, { grade, level: levelNumber, target, answer, correct, ms: Date.now() - openedAt.current, pal: palRef.current, at: Date.now() });
+      if (revealed) return;
       announce(answerAnnouncement(correct, answer));
       if (!correct) setMissedAt(Date.now());
     },

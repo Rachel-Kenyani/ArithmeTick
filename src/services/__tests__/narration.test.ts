@@ -3,23 +3,15 @@ import * as Speech from "expo-speech";
 import { narration, type SpokenRange } from "@/services/voice/narration";
 import { joinSpokenNumbers, numberWord } from "@/services/voice/spokenNumbers";
 
-type StatusListener = (status: { isLoaded?: boolean; didJustFinish?: boolean }) => void;
-type FakePlayer = {
-  id: string;
-  play: jest.Mock;
-  pause: jest.Mock;
-  remove: jest.Mock;
-  duration: number;
-  currentTime: number;
-  isLoaded: boolean;
-  load: () => void;
-  finish: () => void;
-};
+type StatusListener = (status: { didJustFinish?: boolean }) => void;
 
-const players: FakePlayer[] = [];
+/** The clips loaded into Brijo's one voice player, in order. */
+const mockLoads: string[] = [];
+let mockListeners: StatusListener[] = [];
+const mockVoicePlayer = { pause: jest.fn(), currentTime: 0, duration: 2 };
 
 // Jest moves these above the imports. The recordings are gitignored, so CI has none: this stand-in list lets the
-// tests run anywhere, and its "source" numbers name each clip so a test can tell the players apart.
+// tests run anywhere, and each "source" is the clip name so a test can see what was loaded.
 jest.mock("@/services/voice/voiceClips", () => ({
   VOICE_CLIPS: {
     "num-50": "num-50",
@@ -46,29 +38,27 @@ jest.mock("@/services/voice/voiceClips", () => ({
   levelClip: (grade: number, level: number, part: string) => `g${grade}-l${String(level).padStart(2, "0")}-${part}`,
 }));
 jest.mock("expo-audio", () => ({
-  createAudioPlayer: jest.fn((source: string) => {
-    let listener: StatusListener = () => {};
-    const player = {
-      id: source,
+  createAudioPlayer: jest.fn(() =>
+    Object.assign(mockVoicePlayer, {
       play: jest.fn(),
-      pause: jest.fn(),
-      remove: jest.fn(),
-      duration: 2,
-      currentTime: 0,
-      isLoaded: false,
+      seekTo: jest.fn(() => Promise.resolve()),
+      replace: (source: string) => mockLoads.push(source),
       addListener: (_event: string, fn: StatusListener) => {
-        listener = fn;
+        mockListeners.push(fn);
+        return { remove: () => (mockListeners = mockListeners.filter((l) => l !== fn)) };
       },
-      load: () => listener({ isLoaded: true }),
-      finish: () => listener({ isLoaded: true, didJustFinish: true }),
-    };
-    players.push(player);
-    return player;
-  }),
+    }),
+  ),
 }));
 jest.mock("expo-speech", () => ({ speak: jest.fn(), stop: jest.fn(() => Promise.resolve()) }));
 
 const speak = Speech.speak as jest.Mock;
+
+function finishClip() {
+  jest.advanceTimersByTime(200);
+  mockListeners.forEach((fn) => fn({ didJustFinish: true }));
+  jest.advanceTimersByTime(1);
+}
 
 function heard(): (SpokenRange | null)[] {
   const ranges: (SpokenRange | null)[] = [];
@@ -78,7 +68,9 @@ function heard(): (SpokenRange | null)[] {
 
 beforeEach(() => {
   jest.useFakeTimers();
-  players.length = 0;
+  mockLoads.length = 0;
+  mockVoicePlayer.currentTime = 0;
+  mockVoicePlayer.pause.mockClear();
   speak.mockClear();
   narration.setVoiceOn(true);
 });
@@ -89,57 +81,48 @@ afterEach(() => {
 });
 
 describe("narration.count", () => {
-  it("starts each number only after the one before has finished, so no number is cut short", () => {
+  it("mockLoads each number only after the one before has finished, so no number is cut short", () => {
     narration.count([50, 49, 48]);
-    expect(players.map((p) => p.id)).toEqual(["num-50", "num-49", "num-48"]);
-    players[0].load();
-    expect(players[0].play).toHaveBeenCalled();
-
-    players[1].load();
-    expect(players[1].play).not.toHaveBeenCalled();
-
-    players[0].finish();
-    jest.runOnlyPendingTimers();
-    players[1].load();
-    expect(players[1].play).toHaveBeenCalled();
-    expect(players[0].pause).not.toHaveBeenCalled();
+    expect(mockLoads).toEqual(["num-50"]);
+    finishClip();
+    expect(mockLoads).toEqual(["num-50", "num-49"]);
+    finishClip();
+    expect(mockLoads).toEqual(["num-50", "num-49", "num-48"]);
   });
 
-  it("lets go of every player once the last number ends", () => {
+  it("ignores a stale 'finished' sent just after a clip is swapped in", () => {
     narration.count([50, 49]);
-    players[0].load();
-    players[0].finish();
-    jest.runOnlyPendingTimers();
-    players[1].load();
-    players[1].finish();
-    jest.runAllTimers();
-    expect(players.every((p) => p.remove.mock.calls.length > 0)).toBe(true);
+    mockListeners.forEach((fn) => fn({ didJustFinish: true }));
+    jest.advanceTimersByTime(1);
+    expect(mockLoads).toEqual(["num-50"]);
   });
 });
 
 describe("narration.story", () => {
   it("greets only on the first level of a grade", () => {
     narration.story("Make thirty-four.", 2, 1);
-    expect(players.map((p) => p.id)).toEqual(["opener-2", "g2-l01-ask"]);
+    expect(mockLoads).toEqual(["opener-2"]);
+    finishClip();
+    expect(mockLoads).toEqual(["opener-2", "g2-l01-ask"]);
 
-    players.length = 0;
+    mockLoads.length = 0;
     narration.story("Count back from fifty.", 2, 2);
-    expect(players.map((p) => p.id)).toEqual(["g2-l02-ask"]);
+    expect(mockLoads).toEqual(["g2-l02-ask"]);
   });
 
   it("stays quiet when voice is off, unless the child asks to hear it", () => {
     narration.setVoiceOn(false);
     narration.story("Count back from fifty.", 2, 2);
-    expect(players).toHaveLength(0);
+    expect(mockLoads).toHaveLength(0);
 
     narration.story("Count back from fifty.", 2, 2, true);
-    expect(players).toHaveLength(1);
+    expect(mockLoads).toEqual(["g2-l02-ask"]);
   });
 
   it("stops what is playing when voice is turned off", () => {
     narration.story("Count back from fifty.", 2, 2);
     narration.setVoiceOn(false);
-    expect(players[0].pause).toHaveBeenCalled();
+    expect(mockVoicePlayer.pause).toHaveBeenCalled();
     expect(narration.isVoiceOn()).toBe(false);
   });
 });
@@ -148,15 +131,14 @@ describe("word highlighting", () => {
   it("lights each word as Brijo says it, then clears", () => {
     const ranges = heard();
     narration.done("You counted back from fifty", 2, 2);
-    players[0].load();
     expect(ranges.at(-1)).toEqual({ text: "You counted back from fifty", from: 0, to: 1 });
 
-    players[0].currentTime = 0.95;
+    mockVoicePlayer.currentTime = 0.95;
     jest.advanceTimersByTime(60);
     expect(ranges.at(-1)).toEqual({ text: "You counted back from fifty", from: 3, to: 4 });
 
-    players[0].finish();
-    jest.runAllTimers();
+    finishClip();
+    jest.advanceTimersByTime(500);
     expect(ranges.at(-1)).toBeNull();
     expect(narration.current()).toBeNull();
   });
@@ -183,7 +165,8 @@ describe("narration without a recording", () => {
 describe("narration.quest", () => {
   it("plays the level's story, then the activity steps", () => {
     narration.quest("This is the last stop!", "Hide a treasure.", 3, 12, "treasureWalk");
-    expect(players.map((p) => p.id)).toEqual(["g3-l12-ask", "quest-treasureWalk"]);
+    finishClip();
+    expect(mockLoads).toEqual(["g3-l12-ask", "quest-treasureWalk"]);
   });
 });
 
@@ -191,7 +174,7 @@ describe("narration.replay", () => {
   it("plays a prompt again even with voice off", () => {
     narration.setVoiceOn(false);
     narration.replay("Tap or drag a tomato", "pv-pack");
-    expect(players.map((p) => p.id)).toEqual(["pv-pack"]);
+    expect(mockLoads).toEqual(["pv-pack"]);
   });
 });
 
@@ -223,5 +206,32 @@ describe("spoken numbers", () => {
       ]),
     ).toEqual([["100", 0]]);
     expect(joinSpokenNumbers([["twelve", 0]])).toEqual([["12", 0]]);
+  });
+});
+
+describe("narration.isInstructing", () => {
+  it("is on while an instruction plays and off once Brijo finishes", () => {
+    narration.prompt("Tap or drag a tomato", "pv-pack");
+    expect(narration.isInstructing()).toBe(true);
+    finishClip();
+    jest.advanceTimersByTime(500);
+    expect(narration.isInstructing()).toBe(false);
+  });
+
+  it("stays on through the greeting before a level's instruction", () => {
+    narration.story("Make thirty-four.", 2, 1);
+    finishClip();
+    expect(narration.isInstructing()).toBe(true);
+  });
+
+  it("is off while counting, so counting never blocks taps", () => {
+    narration.count([50, 49]);
+    expect(narration.isInstructing()).toBe(false);
+  });
+
+  it("turns itself off if a finish never arrives", () => {
+    narration.prompt("Tap or drag a tomato", "pv-pack");
+    jest.advanceTimersByTime(15000);
+    expect(narration.isInstructing()).toBe(false);
   });
 });

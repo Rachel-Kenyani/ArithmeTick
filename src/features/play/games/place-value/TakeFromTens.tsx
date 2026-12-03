@@ -11,7 +11,7 @@ import { colors } from "@/theme";
 import { CountBubble } from "../ten-frame/components/CountBubble";
 import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { plural } from "./packTensLogic";
+import { answerSummary, claimGive, needsOpening, plural } from "./packTensLogic";
 import { Crate, Equation, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
 
 type Step = "giveCrates" | "open" | "giveOnes" | "tens" | "ones" | "solved";
@@ -46,6 +46,9 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
   const [shortCounted, setShortCounted] = useState(false);
   const bubbleN = useRef(0);
   const doneRef = useRef(false);
+  const cratesGivenRef = useRef(0);
+  const onesGivenRef = useRef(0);
+  const openedRef = useRef(false);
 
   useEffect(() => {
     onDraft?.({ version: DRAFT_VERSION, misses });
@@ -86,29 +89,36 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
     };
   }, [step, waiting, shortCounted, loose, schedule]);
 
-  const afterCrates = () => setStep(loose < onesToGive ? "open" : "giveOnes");
+  const afterCrates = () => setStep(needsOpening(loose, onesToGive) ? "open" : "giveOnes");
 
   const giveCrate = () => {
-    if (step !== "giveCrates" || waiting) return;
+    if (step !== "giveCrates" || waiting || !claimGive(cratesGivenRef, cratesToGive)) return;
     sfx.pickup();
-    const now = cratesGiven + 1;
+    const now = cratesGivenRef.current;
     setCratesGiven(now);
     setFull((f) => f - 1);
     if (now === cratesToGive) schedule(afterCrates, 500);
   };
 
-  const openCrate = () => {
-    if (step !== "open" || waiting || !shortCounted) return;
-    sfx.bundle();
-    setFull((f) => f - 1);
-    setLoose((l) => l + 10);
-    schedule(() => setStep("giveOnes"), 500);
-  };
+  useEffect(() => {
+    if (step !== "open" || waiting || !shortCounted || openedRef.current) return;
+    openedRef.current = true;
+    const timer = setTimeout(() => {
+      sfx.bundle();
+      setFull((f) => f - 1);
+      setLoose((l) => l + 10);
+      schedule(() => setStep("giveOnes"), 700);
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      openedRef.current = false;
+    };
+  }, [step, waiting, shortCounted, schedule]);
 
   const giveOne = () => {
-    if (step !== "giveOnes" || waiting || loose === 0) return;
-    sfx.snap(onesGiven);
-    const now = onesGiven + 1;
+    if (step !== "giveOnes" || waiting || !claimGive(onesGivenRef, onesToGive)) return;
+    sfx.snap(onesGivenRef.current - 1);
+    const now = onesGivenRef.current;
     setOnesGiven(now);
     setLoose((l) => l - 1);
     if (now === onesToGive) {
@@ -164,20 +174,15 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
   const cratesWord = cratesToGive === 1 ? "full crate" : "full crates";
   const prompt = {
     giveCrates: `Give Brijo ${cratesToGive} ${cratesWord}. Tap a full crate.`,
-    open: `Brijo needs ${onesToGive} ${many}. There ${loose === 1 ? "is" : "are"} only ${loose} left over. Open a full crate!`,
+    open: `Brijo needs ${onesToGive} ${many}. There ${loose === 1 ? "is" : "are"} only ${loose} left over. Let us open a full crate!`,
     giveOnes: `Tap ${onesToGive} ${plural(item, onesToGive)} to give to Brijo.`,
     tens: "How many full crates are left?",
     ones: `How many ${many} are left over?`,
-    solved: `${full} full crates and ${loose} left over make ${answer}!`,
+    solved: `${answerSummary(full, loose, item)} make ${answer}!`,
   }[step];
   const clip = { giveCrates: `${id}-crates`, open: `${id}-open`, giveOnes: `${id}-give`, tens: "pv-crates-left", ones: `${id}-leftover`, solved: "" }[step];
-  const cratesTappable = step === "giveCrates" || (step === "open" && shortCounted);
-  let crateLabel = "Full crate";
-  if (step === "open") {
-    crateLabel = "Full crate. Tap to open it";
-  } else if (step === "giveCrates") {
-    crateLabel = "Full crate. Tap to give it to Brijo";
-  }
+  const cratesTappable = step === "giveCrates";
+  const crateLabel = step === "giveCrates" ? "Full crate. Tap to give it to Brijo" : "Full crate";
 
   const testID = `g2-takefromtens-l${level ?? 0}-${a}-${b}`;
   if (!size) return <View style={styles.root} onLayout={onLayout} testID={testID} />;
@@ -214,7 +219,7 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
           {Array.from({ length: full }, (_, i) => (
             <Animated.View key={`full-${i}`} entering={POP} exiting={OUT}>
               <Pressable
-                onPress={step === "open" ? openCrate : giveCrate}
+                onPress={giveCrate}
                 disabled={!cratesTappable}
                 hitSlop={8}
                 accessibilityRole={cratesTappable ? "button" : "image"}
@@ -257,6 +262,17 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
             ))}
           </Animated.View>
         ) : null}
+        {step === "solved" ? (
+          <Animated.View entering={FadeIn.duration(220)} style={styles.summary} accessible accessibilityLabel={answerSummary(full, loose, item)}>
+            {Array.from({ length: full }, (_, i) => (
+              <Crate key={`sc-${i}`} item={item} cell={6} />
+            ))}
+            <Text style={partStyles.head}>+</Text>
+            {Array.from({ length: loose }, (_, i) => (
+              <Loose key={`sl-${i}`} item={item} size={22} />
+            ))}
+          </Animated.View>
+        ) : null}
       </View>
     </View>
   );
@@ -286,5 +302,6 @@ const styles = StyleSheet.create({
   table: { alignItems: "center", gap: 4, borderRadius: 14, borderWidth: 2, borderColor: "transparent", padding: 4 },
   focus: { borderColor: colors.atYellow, backgroundColor: "rgba(255,229,138,0.25)" },
   loose: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
+  summary: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 6 },
   actions: { minHeight: TARGET, alignItems: "center", justifyContent: "center" },
 });

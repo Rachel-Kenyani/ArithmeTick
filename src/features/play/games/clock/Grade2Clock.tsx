@@ -10,17 +10,13 @@ import { colors, fonts } from "@/theme";
 import { CheckIcon } from "@/components/ui/icons";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
+import { CLOCK_STEPS, clockExplanation, clockMinuteTarget, clockStepPrompt, type ClockStage } from "./clockLogic";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 
 const DRAFT_VERSION = 1;
 const HINT_AFTER = 2;
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 const SPRING = { damping: 14, stiffness: 140, reduceMotion: ReduceMotion.System };
-
-export function clockExplanation(hour: number, half: boolean): string {
-  if (half) return `The long hand is on 6, so it's half past. The short hand has just passed ${hour}. It's half past ${hour}!`;
-  return `The long hand is on 12, so it's o'clock. The short hand is on ${hour}. It's ${hour} o'clock!`;
-}
 
 function Hand({ length, width, color, angle }: Readonly<{ length: number; width: number; color: string; angle: number }>) {
   const turn = useSharedValue(angle);
@@ -45,7 +41,7 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [angle, setAngle] = useState(0);
   const [minuteAngle, setMinuteAngle] = useState(0);
-  const [stage, setStage] = useState<"minute" | "hour">(half ? "minute" : "hour");
+  const [stage, setStage] = useState<ClockStage>(CLOCK_STEPS[0]);
   const doneRef = useRef(false);
 
   useEffect(() => {
@@ -65,13 +61,15 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
   const tapMinute = (n: number) => {
     sfx.snap(n % 8);
     setMinuteAngle((a) => turnTo(a, (n % 12) * 30));
-    const correct = n === 6;
-    onAttempt?.({ target: 6, answer: n, correct });
+    const target = clockMinuteTarget(half);
+    const correct = n === target;
+    onAttempt?.({ target, answer: n, correct });
     if (!correct) {
       setMisses((m) => m + 1);
       setStageMisses((m) => m + 1);
       sfx.nudge();
-      narration.prompt("For half past, the long hand points to 6.", "clock-half");
+      if (half) narration.prompt("For half past, the long hand points to 6.", "clock-half");
+      else narration.prompt("For o'clock, the long hand points to 12.", "clock-oclock");
       schedule(onStruggle, 1600);
       return;
     }
@@ -118,11 +116,7 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
   const ring = r - TARGET / 2 - 10;
   const hint = stageMisses >= HINT_AFTER && !solved;
   const id = `g${grade}-l${String(level ?? 0).padStart(2, "0")}`;
-  const time = half ? `half past ${hour}` : `${hour} o'clock`;
-  let prompt = `Make it ${time}. Tap a number to move the short hand.`;
-  if (solved) prompt = clockExplanation(hour, half);
-  else if (stage === "minute") prompt = `Make it ${time}. First, tap a number to move the long hand.`;
-  else if (half) prompt = "Now tap the hour to move the short hand.";
+  const prompt = solved ? clockExplanation(hour, half) : clockStepPrompt(hour, half, stage);
   let clip = stage === "minute" ? `${id}-minute` : `${id}-set`;
   if (solved) clip = `${id}-why`;
 
@@ -155,7 +149,7 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
                   accessibilityRole="button"
                   accessibilityLabel={`${n}`}
                   accessibilityState={{ selected: shown === n, disabled: solved }}
-                  style={[styles.num, { left: x, top: y }, hint && n === (stage === "minute" ? 6 : hour) ? styles.numHint : null, shown === n && n !== 12 ? styles.numOn : null]}
+                  style={[styles.num, { left: x, top: y }, hint && n === (stage === "minute" ? clockMinuteTarget(half) : hour) ? styles.numHint : null, shown === n && n !== 12 ? styles.numOn : null]}
                 >
                   <Text style={styles.numText}>{n}</Text>
                 </Pressable>
@@ -176,12 +170,12 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
           ) : (
             <View style={styles.key}>
               <View style={styles.keyItem}>
-                <View style={[styles.swatch, { backgroundColor: colors.atPurple }]} />
-                <Text style={styles.keyText}>short hand: the hour</Text>
-              </View>
-              <View style={styles.keyItem}>
                 <View style={[styles.swatch, { backgroundColor: colors.atTeal }]} />
                 <Text style={styles.keyText}>{half ? "long hand on 6: half past" : "long hand on 12: o'clock"}</Text>
+              </View>
+              <View style={styles.keyItem}>
+                <View style={[styles.swatch, { backgroundColor: colors.atPurple }]} />
+                <Text style={styles.keyText}>short hand: the hour</Text>
               </View>
             </View>
           )}

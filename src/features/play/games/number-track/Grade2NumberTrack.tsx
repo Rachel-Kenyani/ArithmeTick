@@ -12,10 +12,13 @@ import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import { keyframes } from "../ten-frame/utils/motion";
 import { useCalmMotion } from "@/hooks/useCalm";
 
+import { followCount } from "./followCount";
+
 const STONES = 10;
 const COUNT_STEP_MS = 1200;
 const DRAFT_VERSION = 1;
 const SOLVED_HANDOFF_MS = 1400;
+const MAX_SILENT_MS = 3000;
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
 
 export function choicesFor(answer: number, step: number): number[] {
@@ -50,17 +53,38 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
     onDraft?.({ version: DRAFT_VERSION, misses, picked: filled });
   }, [onDraft, misses, filled]);
 
-  const countBack = (untilIndex: number) => {
-    const run = numbers.slice(0, untilIndex);
-    setHops((prev) => {
-      const nextHops = { ...prev };
-      run.forEach((n, i) => {
-        nextHops[n] = { n: (prev[n]?.n ?? 0) + 1, delayMs: i * COUNT_STEP_MS };
-      });
-      return nextHops;
-    });
+  const hop = (n: number, delayMs = 0) =>
+    setHops((prev) => ({ ...prev, [n]: { n: (prev[n]?.n ?? 0) + 1, delayMs } }));
+
+  const stopFollowing = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopFollowing.current?.(), []);
+
+  /**
+   * Counts the stones aloud, lighting each one as Brijo says its number (she waits for each clip to finish, so a fixed
+   * timer drifted out of step with her). With voice off the stones light on a timer instead.
+   */
+  const countAloud = (run: number[], then: () => void) => {
+    stopFollowing.current?.();
+    if (!narration.isVoiceOn() || run.length === 0) {
+      run.forEach((n, i) => hop(n, i * COUNT_STEP_MS));
+      schedule(then, run.length * COUNT_STEP_MS);
+      return;
+    }
+    const follower = followCount(
+      run,
+      narration.subscribe,
+      (i) => hop(run[i]),
+      () => {
+        stopFollowing.current = null;
+        then();
+      },
+    );
+    stopFollowing.current = follower.stop;
+    // If no word is ever reported (no recording and no phone voice), still carry on.
+    schedule(() => {
+      if (!follower.hasBegun()) follower.finish();
+    }, MAX_SILENT_MS);
     narration.count(run);
-    return run.length * COUNT_STEP_MS;
   };
 
   const pick = (n: number) => {
@@ -71,7 +95,7 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
       setMisses((m) => m + 1);
       setMissesHere((m) => m + 1);
       sfx.nudge();
-      schedule(onStruggle, countBack(numbers.indexOf(next)));
+      countAloud(numbers.slice(0, numbers.indexOf(next)), onStruggle);
       return;
     }
     sfx.snap(STONES - 1 - numbers.indexOf(n));
@@ -80,9 +104,10 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
     setFilled(nowFilled);
     if (nowFilled.length < missing.length) return;
     doneRef.current = true;
-    const end = countBack(STONES);
-    schedule(() => sfx.solved(), end);
-    schedule(onSolved, end + SOLVED_HANDOFF_MS);
+    countAloud(numbers, () => {
+      sfx.solved();
+      schedule(onSolved, SOLVED_HANDOFF_MS);
+    });
   };
 
   const onLayout = (e: LayoutChangeEvent) => {

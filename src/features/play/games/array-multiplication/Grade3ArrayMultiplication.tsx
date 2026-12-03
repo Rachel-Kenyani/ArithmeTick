@@ -1,157 +1,29 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
 
-import { sfx } from "@/services/audio";
-import { scaleText, useTextScale } from "@/hooks/useTextScale";
-import { narration } from "@/services/voice/narration";
-import type { ArrayProps, LevelDraft } from "@/types/domain";
-import { colors, fonts } from "@/theme";
-
-import { partStyles } from "../place-value/parts";
-import { DoneButton } from "../ten-frame/components/DoneButton";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
-import { ArrayBuilder, SKIP_W } from "./ArrayBuilder";
-import {
-  LIMITS,
-  MAX_COLS,
-  MAX_ROWS,
-  SHOW_AFTER_MISSES,
-  answerChoices,
-  askLine,
-  constrain,
-  missKind,
-  missLine,
-  normalizePuzzle,
-  recountLine,
-  showLine,
-  type Dims,
-  type Puzzle,
-} from "./logic";
 import { useCalmMotion } from "@/hooks/useCalm";
+import type { ArrayProps } from "@/types/domain";
 
-type Phase = "build" | "show" | "locked" | "answer" | "solved";
+import { DoneButton } from "@/features/play/games/shared/components/DoneButton";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
+import { AnswerChoices } from "./AnswerChoices";
+import { ArrayBuilder, SKIP_W } from "./ArrayBuilder";
+import { Equation } from "./Equation";
+import { GoalPill } from "./GoalPill";
+import { buildPitch } from "./logic";
+import { useArrayRound } from "./useArrayRound";
 
-const LOCK_HOLD_MS = 1000;
-const SHOW_START_MS = 2600;
-const RECOUNT_START_MS = 1500;
-const SHOW_ROW_MS = 1100;
-const SOLVED_AT_MS = 1600;
 const GOAL_H = 68;
 const EQ_H = 64;
 const FOOT_H = 72;
-const FADE = FadeIn.duration(260).reduceMotion(ReduceMotion.System);
 
-export default function Grade3ArrayMultiplication({ level, item = "cap", rows: targetRows, cols: targetCols, palActive, waiting = false, onStruggle, onAttempt, onSolved, draft, onDraft }: Readonly<ArrayProps>) {
-  const pz = useMemo(() => normalizePuzzle(targetRows, targetCols), [targetRows, targetCols]);
+export default function Grade3ArrayMultiplication({ level, item = "cap", rows, cols, palActive, waiting = false, onStruggle, onAttempt, onSolved, draft, onDraft }: Readonly<ArrayProps>) {
   const reduced = useCalmMotion();
-  const schedule = useScheduler();
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [resumed] = useState(() => resumeArray(draft));
-  const [phase, setPhase] = useState<Phase>(resumed.answering ? "answer" : "build");
-  const [childDims, setChildDims] = useState<Dims>(resumed.dims);
-  const [grabbed, setGrabbed] = useState(resumed.dims.rows * resumed.dims.cols > 1);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [shownRows, setShownRows] = useState(0);
-  const missesRef = useRef(draft?.misses ?? 0);
-  const tag = `g3-l${String(level ?? 0).padStart(2, "0")}`;
-
-  const dims = phase === "build" ? constrain(childDims, LIMITS) : { rows: pz.rows, cols: pz.cols };
-
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  }, []);
-
-  const onDims = useCallback((rows: number, cols: number) => {
-    setChildDims({ rows, cols });
-    sfx.snap(rows * cols);
-  }, []);
-  const onGrab = useCallback(() => setGrabbed(true), []);
-
-  const miss = (line: string, clip: string) => {
-    missesRef.current += 1;
-    sfx.release();
-    onStruggle();
-    setFeedback(line);
-    narration.prompt(line, clip);
-  };
-
-  const showSkipCount = () => {
-    for (let row = 1; row <= pz.rows; row += 1) {
-      schedule(() => {
-        setShownRows(row);
-        sfx.snap(row * pz.cols);
-      }, RECOUNT_START_MS + (row - 1) * SHOW_ROW_MS);
-    }
-  };
-
-  const checkArray = () => {
-    if (phase !== "build") return;
-    const kind = missKind(dims, pz);
-    const revealed = kind !== null && missesRef.current + 1 >= SHOW_AFTER_MISSES;
-    onAttempt?.({ target: pz.count, answer: dims.rows * dims.cols, correct: kind === null, revealed });
-    if (kind) {
-      onDraft?.({ misses: missesRef.current + 1, rows: dims.rows, cols: dims.cols });
-      if (missesRef.current + 1 >= SHOW_AFTER_MISSES) {
-        setChildDims({ rows: pz.rows, cols: pz.cols });
-        setGrabbed(true);
-        setPhase("show");
-        miss(showLine(pz), `${tag}-show`);
-        for (let row = 1; row <= pz.rows; row += 1) {
-          schedule(() => {
-            setShownRows(row);
-            sfx.snap(row * pz.cols);
-          }, SHOW_START_MS + (row - 1) * SHOW_ROW_MS);
-        }
-        schedule(() => {
-          setFeedback(null);
-          setShownRows(0);
-          setPhase("answer");
-        }, SHOW_START_MS + pz.rows * SHOW_ROW_MS + 900);
-      } else {
-        miss(missLine(kind, pz), `${tag}-miss-${kind}`);
-      }
-      return;
-    }
-    setFeedback(null);
-    setPhase("locked");
-    sfx.groupPulse();
-    schedule(() => sfx.sparkle(), 220);
-    schedule(() => setPhase("answer"), LOCK_HOLD_MS);
-  };
-
-  const pickAnswer = (n: number) => {
-    if (phase !== "answer") return;
-    const correct = n === pz.count;
-    onAttempt?.({ target: pz.count, answer: n, correct });
-    if (!correct) {
-      miss(recountLine(pz), `${tag}-recount`);
-      showSkipCount();
-      return;
-    }
-    setFeedback(null);
-    setPhase("solved");
-    sfx.solved();
-    schedule(onSolved, SOLVED_AT_MS);
-  };
-
-  useEffect(() => {
-    const answering = phase === "answer" || phase === "solved";
-    onDraft?.(answering ? { misses: missesRef.current, regrouping: true } : { misses: missesRef.current, rows: childDims.rows, cols: childDims.cols });
-  }, [onDraft, phase, childDims]);
-
-  const spoken = useMemo(() => boardLine(phase, pz, tag), [phase, pz, tag]);
-  useEffect(() => {
-    if (!spoken || waiting) return;
-    narration.prompt(spoken.text, spoken.clip);
-  }, [spoken, waiting]);
-  useEffect(() => () => narration.stop(), []);
+  const { size, onLayout } = useMeasuredSize();
+  const round = useArrayRound({ level, rows, cols, palActive, waiting, onStruggle, onAttempt, onSolved, draft, onDraft });
+  const { pz, phase, dims, feedback, shownRows } = round;
 
   const stageW = size ? size.w - 24 : 0;
   const stageH = size ? size.h - GOAL_H - EQ_H - FOOT_H - 24 : 0;
-  const buildPitch = Math.floor(Math.max(26, Math.min(72, (stageW - SKIP_W) / MAX_COLS, stageH / MAX_ROWS)));
 
   return (
     <View style={styles.root} onLayout={onLayout} testID={`g3-board-l${level ?? 0}-${pz.rows}x${pz.cols}`}>
@@ -167,91 +39,26 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
 
           <View style={[styles.center, styles.stage]}>
             <ArrayBuilder
-                pz={pz}
-                dims={dims}
-                item={item}
-                pitch={buildPitch}
-                palActive={palActive}
-                locked={phase !== "build"}
-                countedRows={phase === "show" || shownRows > 0 ? shownRows : undefined}
-                hinting={!grabbed}
-                reduced={reduced}
-                onDims={onDims}
-                onGrab={onGrab}
+              pz={pz}
+              dims={dims}
+              item={item}
+              pitch={buildPitch(stageW, stageH, SKIP_W)}
+              palActive={palActive}
+              locked={phase !== "build"}
+              countedRows={phase === "show" || shownRows > 0 ? shownRows : undefined}
+              hinting={!round.grabbed}
+              reduced={reduced}
+              onDims={round.onDims}
+              onGrab={round.onGrab}
             />
           </View>
 
           <View style={[styles.center, { height: FOOT_H }]}>
-            {phase === "build" ? <DoneButton count={dims.rows * dims.cols} onPress={checkArray} /> : null}
-            {phase === "answer" ? (
-              <Animated.View entering={FADE} style={partStyles.choices}>
-                {answerChoices(pz).map((n) => (
-                  <Pressable
-                    key={n}
-                    onPress={() => pickAnswer(n)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${n} seeds`}
-                    style={({ pressed }) => [partStyles.choice, pressed ? styles.pressed : null]}
-                  >
-                    <Text style={partStyles.choiceText}>{n}</Text>
-                  </Pressable>
-                ))}
-              </Animated.View>
-            ) : null}
+            {phase === "build" ? <DoneButton count={dims.rows * dims.cols} onPress={round.checkArray} /> : null}
+            {phase === "answer" ? <AnswerChoices pz={pz} onPick={round.pickAnswer} /> : null}
           </View>
         </>
       ) : null}
-    </View>
-  );
-}
-
-function boardLine(phase: Phase, pz: Puzzle, tag: string): { text: string; clip: string } | null {
-  if (phase === "build") return { text: `Build ${pz.rows} rows of ${pz.cols}. Drag the corner, then tap Done.`, clip: `${tag}-build` };
-  if (phase === "answer") return { text: askLine(pz), clip: `${tag}-how` };
-  return null;
-}
-
-function GoalPill({ pz, phase, feedback }: Readonly<{ pz: Puzzle; phase: Phase; feedback: string | null }>) {
-  const building = phase === "build" || phase === "show" || phase === "locked";
-  const scale = useTextScale();
-  let label = `${pz.rows} rows of ${pz.cols} make ${pz.count} seeds!`;
-  if (feedback) {
-    label = feedback;
-  } else if (building) {
-    label = `Build ${pz.rows} rows of ${pz.cols}`;
-  } else if (phase === "answer") {
-    label = "How many seeds?";
-  }
-  return (
-    <View style={[styles.pill, feedback ? styles.pillTry : null]} accessibilityLiveRegion="polite">
-      {building && !feedback ? (
-        <View style={{ width: pz.cols * 9, height: pz.rows * 9 }}>
-          {Array.from({ length: pz.rows * pz.cols }, (_, i) => (
-            <View key={i} style={[styles.dot, { left: (i % pz.cols) * 9, top: Math.floor(i / pz.cols) * 9 }]} />
-          ))}
-        </View>
-      ) : null}
-      <Text style={scaleText(styles.pillText, scale)}>{label}</Text>
-    </View>
-  );
-}
-
-function Equation({ pz, phase }: Readonly<{ pz: Puzzle; phase: Phase }>) {
-  const known = phase === "solved";
-  const tile = 42;
-  const font = 24;
-  const op = (sign: string) => <Text style={styles.op}>{sign}</Text>;
-  return (
-    <View
-      style={[styles.strip, known ? styles.stripWin : null]}
-      accessible
-      accessibilityLabel={known ? `${pz.rows} times ${pz.cols} equals ${pz.count}` : `${pz.rows} times ${pz.cols} equals what?`}
-    >
-      <NumberTile value={pz.rows} tone="total" size={tile} fontSize={font} />
-      {op("×")}
-      <NumberTile value={pz.cols} tone="five" size={tile} fontSize={font} />
-      {op("=")}
-      <NumberTile value={known ? pz.count : "?"} tone={known ? "win" : "ask"} size={tile} fontSize={font} />
     </View>
   );
 }
@@ -260,20 +67,4 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 12, paddingVertical: 12 },
   center: { alignItems: "center", justifyContent: "center" },
   stage: { flex: 1 },
-  pressed: { transform: [{ scale: 0.96 }] },
-  pill: { maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.white, borderRadius: 24, borderWidth: 3, borderColor: colors.atMintDeep, paddingHorizontal: 16, paddingVertical: 6 },
-  pillTry: { borderColor: colors.atYellow, backgroundColor: colors.atCream, flexShrink: 1 },
-  pillText: { flexShrink: 1, fontFamily: fonts.textSemiBold, fontSize: 16, lineHeight: 20, color: colors.atInk, textAlign: "center" },
-  dot: { position: "absolute", width: 7, height: 7, borderRadius: 2, backgroundColor: colors.atTealLight },
-  strip: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.white, borderRadius: 999, borderWidth: 3, borderColor: colors.atMintDeep, paddingHorizontal: 18, paddingVertical: 6 },
-  stripWin: { borderColor: "#E0A800", backgroundColor: colors.atCream },
-  op: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.atInk },
 });
-
-function resumeArray(draft: LevelDraft | undefined): { answering: boolean; dims: Dims } {
-  const dims = {
-    rows: Math.min(MAX_ROWS, Math.max(1, Math.round(draft?.rows ?? 1))),
-    cols: Math.min(MAX_COLS, Math.max(1, Math.round(draft?.cols ?? 1))),
-  };
-  return { answering: draft?.regrouping === true, dims };
-}

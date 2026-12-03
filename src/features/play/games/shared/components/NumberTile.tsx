@@ -4,10 +4,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, w
 
 import { colors } from "@/theme";
 
-import { styles } from "../styles";
-import type { TileTone } from "../types";
-import { clamp } from "../utils/math";
-import { RM, SPRING_POP } from "../utils/motion";
+import { styles } from "@/features/play/games/ten-frame/styles";
+import type { TileTone } from "@/features/play/games/ten-frame/types";
+import { clamp } from "@/features/play/games/ten-frame/utils/math";
+import { RM, SPRING_POP } from "@/features/play/games/shared/motion";
 
 const TILE_TONES: Record<TileTone, { border: string; bg: string; fg: string }> = {
   gold: { border: "#E0A800", bg: colors.atYellow, fg: colors.atInk },

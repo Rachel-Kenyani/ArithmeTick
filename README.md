@@ -38,9 +38,13 @@ Native changes (icons, splash, native modules) need a development build:
 | Command | What it does |
 | --- | --- |
 | `npx expo start` | Start the dev server |
-| `npx expo lint` | Lint |
-| `npx tsc --noEmit` | Type-check |
+| `npm run lint` | Lint (warnings fail) |
+| `npm run typecheck` | Type-check |
+| `npm test` / `npm run test:watch` | Run tests |
+| `npm run check` | Type-check, lint and test |
 | `npm run sfx` | Re-render sound effects to `assets/sfx/` |
+| `npm run lottie` | Rebuild the celebration Lottie |
+| `npm run voice-clips` | Rebuild voice clip timings. Needs ffmpeg and whisper-cli on PATH (or set `FFMPEG` / `WHISPER_CLI`) and a ggml model at `~/.cache/whisper/ggml-base.en.bin` (or set `WHISPER_MODEL`). `-- --relabel` fixes words without transcribing |
 
 ## Project structure
 

@@ -4,7 +4,7 @@ import { CAP_COUNT, TARGET_TOP } from "../constants";
 import type { BoardLayout, GroupTone, WellMode } from "../types";
 import { clamp } from "../utils/math";
 
-export function fullRowTone(topFull: boolean, tone: Exclude<GroupTone, null>): GroupTone {
+function fullRowTone(topFull: boolean, tone: Exclude<GroupTone, null>): GroupTone {
   return topFull ? tone : null;
 }
 

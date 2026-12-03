@@ -10,7 +10,7 @@ import { useCapHandlers } from "./useCapHandlers";
 import { useCapSync } from "./useCapSync";
 import { useGameRefs } from "./useGameRefs";
 import { useIdleInvite } from "./useIdleInvite";
-import { useScheduler } from "./useScheduler";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 
 interface TenFrameGameArgs {
   target: number;

@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
 import { colors } from "@/theme";
 
-import { useBreath } from "../hooks/useBreath";
+import { useBreath } from "@/features/play/games/shared/hooks/useBreath";
 import { styles } from "../styles";
 import type { WellMode } from "../types";
 import { PopIn } from "./PopIn";

@@ -83,7 +83,7 @@ const STORIES: Record<Grade, readonly StoryStop[]> = {
       one: "Brijo's nest",
       many: "nests",
       mission: () => `Play finger maths`,
-      done: (c) => `You found Brijo's nest!`,
+      done: () => "You found Brijo's nest!",
     },
   ],
   2: [

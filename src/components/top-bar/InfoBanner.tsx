@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   progress: { flexDirection: "row", alignItems: "center", gap: 10 },
   pips: { flexDirection: "row", alignItems: "center", gap: 4 },
   pip: { height: 10, borderRadius: 999, borderWidth: 1 },
-  pipDone: { width: 20, backgroundColor: colors.jgSun, borderColor: "#c99a1c" },
+  pipDone: { width: 20, backgroundColor: colors.jgSun, borderColor: colors.jgSunEdge },
   pipNow: {
     width: 16,
     height: 16,

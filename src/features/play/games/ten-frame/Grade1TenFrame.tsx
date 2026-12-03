@@ -3,14 +3,14 @@ import { View } from "react-native";
 import type { TenFrameProps } from "@/types/domain";
 
 import { CapLayer } from "./components/CapLayer";
-import { DoneButton } from "./components/DoneButton";
+import { DoneButton } from "@/features/play/games/shared/components/DoneButton";
 import { EquationStrip } from "./components/EquationStrip";
 import { FiveBadge } from "./components/FiveBadge";
 import { TargetCard } from "./components/TargetCard";
 import { TenFrameGrid } from "./components/TenFrameGrid";
 import { WoodenTray } from "./components/WoodenTray";
 import { ROW_SIZE, TARGET_TOP } from "./constants";
-import { useBoardLayout } from "./hooks/useBoardLayout";
+import { useBoardLayout } from "@/features/play/games/shared/hooks/useBoardLayout";
 import { useTenFrameGame } from "./hooks/useTenFrameGame";
 import { normalizeTarget } from "./logic/caps";
 import { frameChrome, groupTones, slotMarkers } from "./logic/viewState";

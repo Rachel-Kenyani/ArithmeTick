@@ -26,9 +26,11 @@ export const colors = {
   jgPurpleEdge: "#5a3596",
   jgSun: "#ffd54a",
   jgSunEdge: "#c99a1c",
+  jgSunPressed: "#ffdb63",
   jgLeaf: "#6e9a2b",
   jgGrass: "#86c232",
   jgOutline: "#1b1b1b",
+  inputInk: "#141414",
   muted: "#5b6664",
   /** Destructive actions only (deleting an account). White text on it is 6.5:1. */
   danger: "#b3261e",

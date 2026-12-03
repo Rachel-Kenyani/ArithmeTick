@@ -4,7 +4,7 @@ import Animated, { FadeOut, useAnimatedStyle, useSharedValue, withDelay, withSpr
 
 import type { SpringCfg } from "../types";
 import { clamp } from "../utils/math";
-import { RM, SPRING_UI } from "../utils/motion";
+import { RM, SPRING_UI } from "@/features/play/games/shared/motion";
 
 export function PopIn({
   from = 0,

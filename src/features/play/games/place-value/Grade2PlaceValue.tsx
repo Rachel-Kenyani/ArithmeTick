@@ -1,23 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn, ZoomOut } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import type { CounterItem } from "@/features/play/components/CounterFace";
 import { sfx } from "@/services/audio";
 import type { PlaceValueProps } from "@/types/domain";
 import { colors } from "@/theme";
 
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { DragItem } from "./DragItem";
 import PackTens from "./PackTens";
 import TakeFromTens from "./TakeFromTens";
 import { Crate, Equation, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "move" | "answer" | "solved";
 
 const DRAFT_VERSION = 2;
-const SOLVED_HANDOFF_MS = 1400;
 const FULL_BEAT_MS = 450;
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
 const OUT = ZoomOut.duration(200).reduceMotion(ReduceMotion.System);
@@ -47,7 +47,7 @@ function CountOn({ level, a, b, item = "tomato", palActive, waiting = false, onS
   const [step, setStep] = useState<Step>("move");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const busyRef = useRef(false);
   const doneRef = useRef(false);
   const crateRef = useRef<ComponentRef<typeof View>>(null);
@@ -128,10 +128,6 @@ function CountOn({ level, a, b, item = "tomato", palActive, waiting = false, onS
     schedule(onSolved, end + SOLVED_HANDOFF_MS);
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const cell = size ? Math.floor(Math.max(26, Math.min(44, (size.w - 60) / 5.6, (size.h - 300) / 3.4))) : 36;
   const smallCell = Math.max(8, Math.round(cell * 0.3));
   const choices = useMemo(() => choicesFor(answer), [answer]);

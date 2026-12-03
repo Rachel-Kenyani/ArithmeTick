@@ -3,7 +3,7 @@ import { cancelAnimation, withSpring } from "react-native-reanimated";
 import { CAP_IDS, DEFAULT_TARGET, MAX_TARGET, MIN_TARGET } from "../constants";
 import type { CapColor, CapMotion, Flight, Pt } from "../types";
 import { clamp } from "../utils/math";
-import { flightTransition } from "../utils/motion";
+import { flightTransition } from "@/features/play/games/shared/motion";
 
 const CAP_COLORS: readonly CapColor[] = ["teal", "purple", "purple", "teal", "purple", "teal", "teal", "purple", "teal", "purple"];
 export const capColor = (id: number): CapColor => CAP_COLORS[id % CAP_COLORS.length];

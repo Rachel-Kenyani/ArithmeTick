@@ -1,20 +1,20 @@
 import { Easing, ReduceMotion, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 
-import type { Flight, SpringCfg } from "../types";
+import type { Flight, SpringCfg } from "@/features/play/games/ten-frame/types";
 
 export const RM = ReduceMotion.Never;
 export const spring = (stiffness: number, damping: number): SpringCfg => ({ stiffness, damping, mass: 1, reduceMotion: RM });
 
-export const SPRING_SNAP = spring(500, 30);
+const SPRING_SNAP = spring(500, 30);
 export const SPRING_RETURN = spring(380, 28);
-export const SPRING_FLY_X = spring(230, 25);
-export const SPRING_FLY_Y = spring(210, 19);
+const SPRING_FLY_X = spring(230, 25);
+const SPRING_FLY_Y = spring(210, 19);
 
 export const SPRING_UI = spring(420, 26);
 export const SPRING_POP = spring(520, 20);
 export const BREATHE_MS = 2200;
 export const EASE_IN_OUT = Easing.inOut(Easing.ease);
-export const EASE_OUT = Easing.out(Easing.ease);
+const EASE_OUT = Easing.out(Easing.ease);
 
 export function flightTransition(kind: Flight, axis: "x" | "y"): SpringCfg {
   if (kind === "fly") return axis === "x" ? SPRING_FLY_X : SPRING_FLY_Y;

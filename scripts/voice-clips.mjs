@@ -1,15 +1,34 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const DIR = "assets/voice";
 const SCRIPTS = "docs/voice";
-const FFMPEG = "/opt/homebrew/bin/ffmpeg";
-const WHISPER = "/opt/homebrew/bin/whisper-cli";
-const model = process.env.WHISPER_MODEL;
+/** Found on PATH unless overridden, so the script runs on any machine with ffmpeg and whisper.cpp installed. */
+const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
+const WHISPER = process.env.WHISPER_CLI ?? "whisper-cli";
+/** whisper.cpp's usual download location, unless WHISPER_MODEL points elsewhere. */
+const model = process.env.WHISPER_MODEL ?? join(homedir(), ".cache/whisper/ggml-base.en.bin");
 /** `--relabel` corrects the words of the timings already in clips.ts from the scripts, without transcribing. */
 const relabelOnly = process.argv.includes("--relabel");
+function requireTools() {
+  const missing = [];
+  for (const [name, bin] of [["ffmpeg", FFMPEG], ["whisper-cli", WHISPER]]) {
+    try {
+      execFileSync(bin, ["--help"], { stdio: "ignore" });
+    } catch (e) {
+      if (e.code === "ENOENT") missing.push(`${name} (looked for "${bin}"; install it or set ${name === "ffmpeg" ? "FFMPEG" : "WHISPER_CLI"})`);
+    }
+  }
+  if (!model || !existsSync(model)) missing.push(`a whisper model (looked for "${model}"; set WHISPER_MODEL to a ggml .bin file)`);
+  if (missing.length) {
+    console.error(`voice-clips needs:\n  - ${missing.join("\n  - ")}`);
+    process.exit(1);
+  }
+}
+if (!relabelOnly) requireTools();
+
 const ids = readdirSync(join(DIR, "en"))
   .filter((f) => f.endsWith(".m4a"))
   .map((f) => f.slice(0, -4))

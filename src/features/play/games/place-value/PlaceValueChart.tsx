@@ -3,7 +3,7 @@ import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 
 import { colors, fonts } from "@/theme";
 
-import { NumberTile } from "../ten-frame/components/NumberTile";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
 
 export type Place = "hundreds" | "tens" | "ones";
 
@@ -21,7 +21,7 @@ const POP = ZoomIn.springify()
   .damping(20)
   .reduceMotion(ReduceMotion.System);
 
-export function placeValueLabel(place: Place, digit: number): string {
+function placeValueLabel(place: Place, digit: number): string {
   const width = String(PLACE_VALUE[place]).length;
   return digit === 0 ? "0".repeat(width) : String(digit * PLACE_VALUE[place]);
 }

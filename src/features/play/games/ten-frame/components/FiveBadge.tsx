@@ -3,7 +3,7 @@ import { Text } from "react-native";
 import { colors } from "@/theme";
 
 import { styles } from "../styles";
-import { SPRING_POP } from "../utils/motion";
+import { SPRING_POP } from "@/features/play/games/shared/motion";
 import { PopIn } from "./PopIn";
 
 export function FiveBadge({

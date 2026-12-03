@@ -44,7 +44,7 @@ Native changes (icons, splash, native modules) need a development build:
 | `npm run check` | Type-check, lint and test |
 | `npm run sfx` | Re-render sound effects to `assets/sfx/` |
 | `npm run lottie` | Rebuild the celebration Lottie |
-| `npm run voice-clips` | Rebuild voice clip timings (needs ffmpeg and whisper) |
+| `npm run voice-clips` | Rebuild voice clip timings. Needs ffmpeg and whisper-cli on PATH (or set `FFMPEG` / `WHISPER_CLI`) and `WHISPER_MODEL` pointing to a ggml model. `-- --relabel` fixes words without transcribing |
 
 ## Project structure
 

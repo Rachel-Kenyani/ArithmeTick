@@ -115,3 +115,19 @@ export function answerSummary(full: number, loose: number, item: CounterItem): s
   const crates = `${full} ${full === 1 ? "full crate" : "full crates"}`;
   return `${crates} and ${loose} loose ${plural(item, loose)}`;
 }
+
+/**
+ * The item slots on the table. While packing only the next ten are out, so each is big enough to tap; a packed one
+ * leaves a gap rather than letting the others slide. The next ten come out once the crate closes. The ones left over
+ * come out only when the question is about them, after the crates have been counted.
+ */
+export function slotsOnTable(total: number, step: Step, cratesClosed: number): number[] {
+  if (step === "pack") {
+    const start = cratesClosed * 10;
+    if (total - start < 10) return [];
+    return Array.from({ length: 10 }, (_, i) => start + i);
+  }
+  if (step === "tens") return [];
+  const start = Math.floor(total / 10) * 10;
+  return Array.from({ length: total - start }, (_, i) => start + i);
+}

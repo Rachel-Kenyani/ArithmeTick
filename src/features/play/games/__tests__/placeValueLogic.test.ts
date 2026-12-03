@@ -1,6 +1,6 @@
 import { choicesFor, columnTerms, columnTotals, digitsOf, nextStep } from "../place-value/columnsLogic";
 import { cratesOnTable, onesShown, splitHundreds, nextAsk } from "../place-value/hundredsLogic";
-import { around, claimSlot, inside, plural, promptFor, sameSize } from "../place-value/packTensLogic";
+import { around, claimSlot, inside, plural, promptFor, sameSize, slotsOnTable } from "../place-value/packTensLogic";
 
 // Jest moves this above the imports when it runs, so the logic modules see the stand-in chart height.
 jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));
@@ -105,5 +105,19 @@ describe("onesShown", () => {
     expect(onesShown("tens")).toBe(false);
     expect(onesShown("ones")).toBe(true);
     expect(onesShown("solved")).toBe(true);
+  });
+});
+
+describe("slotsOnTable", () => {
+  it("puts out ten at a time while packing, the next ten once a crate closes", () => {
+    expect(slotsOnTable(34, "pack", 0)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(slotsOnTable(34, "pack", 2)).toEqual([20, 21, 22, 23, 24, 25, 26, 27, 28, 29]);
+    expect(slotsOnTable(34, "pack", 3)).toEqual([]);
+  });
+
+  it("keeps the leftovers away until the crates are counted", () => {
+    expect(slotsOnTable(34, "tens", 3)).toEqual([]);
+    expect(slotsOnTable(34, "ones", 3)).toEqual([30, 31, 32, 33]);
+    expect(slotsOnTable(34, "solved", 3)).toEqual([30, 31, 32, 33]);
   });
 });

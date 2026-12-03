@@ -10,7 +10,7 @@ import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Prompt, partStyles, type Bubble } from "./parts";
-import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, sameSize, type Step } from "./packTensLogic";
+import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, sameSize, slotsOnTable, type Step } from "./packTensLogic";
 import { Choices, LooseSlot, PackCrate } from "./PackTensParts";
 
 const DRAFT_VERSION = 1;
@@ -119,7 +119,7 @@ export default function PackTens({
       return;
     }
     const need = 10 - inCrate;
-    const next = Array.from({ length: a }, (_, i) => i)
+    const next = slotsOnTable(a, "pack", shelf)
       .filter((i) => !packed.includes(i))
       .slice(0, need);
     if (next.length < need) return;
@@ -134,10 +134,7 @@ export default function PackTens({
     );
   };
 
-  const looseKeys = () =>
-    Array.from({ length: a }, (_, i) => i)
-      .filter((i) => !packed.includes(i))
-      .map((i) => `o${i}`);
+  const looseKeys = () => slotsOnTable(a, "ones", shelf).map((i) => `o${i}`);
 
   const countAloud = (what: "tens" | "ones") => {
     const keys =
@@ -189,7 +186,8 @@ export default function PackTens({
     );
   };
   const crateCell = size ? Math.floor(Math.min(36, (size.w - 60) / 6)) : 30;
-  const grid = useMemo(() => gridFor(size, a, crateCell), [size, a, crateCell]);
+  const slots = slotsOnTable(a, step, shelf);
+  const grid = useMemo(() => gridFor(size, 10, crateCell), [size, crateCell]);
   const itemSize = grid.pitch - 4;
 
   const prompt = promptFor(step, handFilled, tensAnswer, onesAnswer, a);
@@ -247,11 +245,11 @@ export default function PackTens({
       ) : null}
 
       <View style={[styles.table, step === "ones" ? styles.focus : null]}>
-        {step !== "pack" ? (
+        {step !== "pack" && slots.length > 0 ? (
           <Text style={partStyles.head}>Left over</Text>
         ) : null}
         <View style={[styles.loose, { width: grid.cols * grid.pitch }]}>
-          {Array.from({ length: a }, (_, slot) => (
+          {slots.map((slot) => (
             <LooseSlot
               key={`slot-${slot}`}
               item={item}

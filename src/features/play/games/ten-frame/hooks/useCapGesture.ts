@@ -5,7 +5,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { NEAR_PX } from "../constants";
 import type { CapMotion, DragShared } from "../types";
 import { isPointNear } from "../utils/math";
-import { SPRING_UI } from "../utils/motion";
+import { SPRING_UI } from "@/features/play/games/shared/motion";
 
 interface CapGestureArgs {
   id: number;

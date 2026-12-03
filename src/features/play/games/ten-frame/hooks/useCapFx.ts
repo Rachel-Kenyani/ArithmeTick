@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import type { FxSignal } from "../types";
-import { EASE_IN_OUT, keyframes } from "../utils/motion";
+import { EASE_IN_OUT, keyframes } from "@/features/play/games/shared/motion";
 
 export function useCapFx(fx: FxSignal | undefined, landed: number, reduced: boolean) {
   const fxScale = useSharedValue(1);

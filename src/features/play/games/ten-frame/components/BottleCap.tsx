@@ -3,18 +3,18 @@ import { StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
 
-import { useBreath } from "../hooks/useBreath";
+import { useBreath } from "@/features/play/games/shared/hooks/useBreath";
 import { useCapFx } from "../hooks/useCapFx";
 import { useCapGesture } from "../hooks/useCapGesture";
 import { capColor } from "../logic/caps";
 import { styles } from "../styles";
 import type { CapMotion, DragShared, FxSignal, GroupTone, PaletteKey } from "../types";
 import { clamp } from "../utils/math";
-import { RM, SPRING_POP } from "../utils/motion";
+import { RM, SPRING_POP } from "@/features/play/games/shared/motion";
 import CounterFace, { type CounterItem } from "@/features/play/components/CounterFace";
 
-import { ToneOverlay } from "./CapFace";
-import { CountBubble } from "./CountBubble";
+import { ToneOverlay } from "@/features/play/games/shared/components/CapFace";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
 import { activateProps } from "@/services/a11y";
 
 interface BottleCapProps {

@@ -9,7 +9,7 @@ import { CAP_IDS, ROW_SIZE } from "../constants";
 import { capColor } from "../logic/caps";
 import { styles } from "../styles";
 import type { BoardLayout, GroupTone, PaletteKey } from "../types";
-import { EASE_IN_OUT, SPRING_POP, keyframes } from "../utils/motion";
+import { EASE_IN_OUT, SPRING_POP, keyframes } from "@/features/play/games/shared/motion";
 import { PopIn } from "./PopIn";
 
 interface TargetCardProps {

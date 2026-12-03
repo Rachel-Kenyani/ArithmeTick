@@ -1,26 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { sfx } from "@/services/audio";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 import type { GradeModuleProps } from "@/types/domain";
-import { colors } from "@/theme";
 
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import PlaceValueChart from "./PlaceValueChart";
-import { Crate, Prompt, partStyles, type Bubble } from "./parts";
-import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, sameSize, slotsOnTable, type Step } from "./packTensLogic";
-import { Choices, LooseSlot, PackCrate } from "./PackTensParts";
+import { Prompt, type Bubble } from "./parts";
+import { clipFor, gridFor, itemWord, promptFor, slotsOnTable, type Step } from "./packTensLogic";
+import { Choices, CrateShelf, LooseTable, PackCrate } from "./PackTensParts";
+import { usePackCrate } from "./usePackCrate";
 
 const DRAFT_VERSION = 1;
-const CLOSE_MS = 450;
-const AUTO_STEP_MS = 160;
-const SOLVED_HANDOFF_MS = 1400;
-const POP = ZoomIn.springify()
-  .stiffness(380)
-  .damping(20)
-  .reduceMotion(ReduceMotion.System);
 
 export default function PackTens({
   level,
@@ -38,109 +31,32 @@ export default function PackTens({
   const tensAnswer = Math.floor(a / 10);
   const onesAnswer = a % 10;
 
-  const [packed, setPacked] = useState<number[]>([]);
-  const [inCrate, setInCrate] = useState(0);
-  const [shelf, setShelf] = useState(0);
-  const [handFilled, setHandFilled] = useState(false);
   const [step, setStep] = useState<Step>("pack");
   const [misses, setMisses] = useState(
     draft?.version === DRAFT_VERSION ? draft.misses : 0,
   );
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const closingRef = useRef(false);
-  const crateRef = useRef(0);
+  const { size, onLayout } = useMeasuredSize();
   const doneRef = useRef(false);
 
-  const remaining = a - packed.length;
+  const startCounting = useCallback(() => setStep("tens"), []);
+  const { packed, inCrate, shelf, handFilled, frameRef, pack, dropOnCrate, autoFill } = usePackCrate(
+    a,
+    step,
+    waiting,
+    schedule,
+    startCounting,
+  );
 
   useEffect(() => {
     onDraft?.({ version: DRAFT_VERSION, misses });
   }, [onDraft, misses]);
 
-  /** Slots already in a crate, kept in step with every tap so a double tap or drag-and-tap can't count one item twice. */
-  const packedRef = useRef(new Set<number>());
-  const fillingRef = useRef(false);
-
-  const pack = (slot: number) => {
-    if (step !== "pack" || waiting || closingRef.current) return;
-    if (crateRef.current >= 10 || !claimSlot(packedRef.current, slot)) return;
-    sfx.snap(crateRef.current);
-    crateRef.current += 1;
-    setPacked((prev) => (prev.includes(slot) ? prev : [...prev, slot]));
-    setInCrate(crateRef.current);
-  };
-
-  useEffect(() => {
-    if (inCrate < 10 || closingRef.current) return;
-    closingRef.current = true;
-    schedule(() => {
-      sfx.bundle();
-      setShelf((n) => n + 1);
-      crateRef.current = 0;
-      setInCrate(0);
-      setHandFilled(true);
-      closingRef.current = false;
-    }, CLOSE_MS);
-  }, [inCrate, schedule]);
-
-  useEffect(() => {
-    if (step !== "pack" || closingRef.current) return;
-    if (remaining + inCrate >= 10) return;
-    if (inCrate > 0) {
-      closingRef.current = true;
-      schedule(() => {
-        setPacked((prev) => {
-          prev.slice(prev.length - inCrate).forEach((slot) => packedRef.current.delete(slot));
-          return prev.slice(0, prev.length - inCrate);
-        });
-        crateRef.current = 0;
-        setInCrate(0);
-        sfx.release();
-        closingRef.current = false;
-      }, 600);
-      return;
-    }
-    sfx.groupPulse();
-    schedule(() => setStep("tens"), 500);
-  }, [step, remaining, inCrate, schedule]);
-
-  const frameRef = useRef<ComponentRef<typeof View>>(null);
-  const dropOnCrate = (slot: number, x: number, y: number) => {
-    frameRef.current?.measureInWindow((fx, fy, fw, fh) => {
-      if (inside(x, y, fx, fy, fw, fh)) pack(slot);
-    });
-  };
-
-  const autoFill = () => {
-    if (step !== "pack" || waiting || closingRef.current || fillingRef.current) return;
-    if (!handFilled) {
-      sfx.nudge();
-      return;
-    }
-    const need = 10 - inCrate;
-    const next = slotsOnTable(a, "pack", shelf)
-      .filter((i) => !packed.includes(i))
-      .slice(0, need);
-    if (next.length < need) return;
-    fillingRef.current = true;
-    next.forEach((slot, k) =>
-      schedule(() => {
-        pack(slot);
-        if (k === next.length - 1) {
-          fillingRef.current = false;
-        }
-      }, k * AUTO_STEP_MS),
-    );
-  };
-
-  const looseKeys = () => slotsOnTable(a, "ones", shelf).map((i) => `o${i}`);
-
   const countAloud = (what: "tens" | "ones") => {
     const keys =
       what === "tens"
         ? Array.from({ length: shelf }, (_, i) => `t${i}`)
-        : looseKeys();
+        : slotsOnTable(a, "ones", shelf).map((i) => `o${i}`);
     setBubbles((prev) => {
       const next = { ...prev };
       keys.forEach((k, i) => {
@@ -179,19 +95,9 @@ export default function PackTens({
     else finish();
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) =>
-      sameSize(prev, width, height) ? prev : { w: width, h: height },
-    );
-  };
   const crateCell = size ? Math.floor(Math.min(36, (size.w - 60) / 6)) : 30;
-  const slots = slotsOnTable(a, step, shelf);
   const grid = useMemo(() => gridFor(size, 10, crateCell), [size, crateCell]);
-  const itemSize = grid.pitch - 4;
-
   const prompt = promptFor(step, handFilled, tensAnswer, onesAnswer, a);
-  const promptClip = clipFor(step, handFilled);
   const asking = step === "tens" || step === "ones";
 
   const testID = `g2-pack-l${level ?? 0}-${a}`;
@@ -212,24 +118,12 @@ export default function PackTens({
 
       <Prompt
         text={prompt.replaceAll("tomato", itemWord(item))}
-        clipId={promptClip}
+        clipId={clipFor(step, handFilled)}
         waiting={waiting}
         silent={step === "solved"}
       />
 
-      <View
-        style={[styles.shelf, step === "tens" ? styles.focus : null]}
-        accessible
-        accessibilityLabel={`${shelf} full crates`}
-      >
-        <View style={styles.shelfCrates}>
-          {Array.from({ length: shelf }, (_, i) => (
-            <Animated.View key={i} entering={POP}>
-              <Crate item={item} cell={9} bubble={bubbles[`t${i}`]} />
-            </Animated.View>
-          ))}
-        </View>
-      </View>
+      <CrateShelf item={item} count={shelf} focused={step === "tens"} bubbles={bubbles} />
 
       {step === "pack" ? (
         <View ref={frameRef} collapsable={false}>
@@ -244,26 +138,17 @@ export default function PackTens({
         </View>
       ) : null}
 
-      <View style={[styles.table, step === "ones" ? styles.focus : null]}>
-        {step !== "pack" && slots.length > 0 ? (
-          <Text style={partStyles.head}>Left over</Text>
-        ) : null}
-        <View style={[styles.loose, { width: grid.cols * grid.pitch }]}>
-          {slots.map((slot) => (
-            <LooseSlot
-              key={`slot-${slot}`}
-              item={item}
-              pitch={grid.pitch}
-              size={itemSize}
-              packed={packed.includes(slot)}
-              packing={step === "pack"}
-              bubble={bubbles[`o${slot}`]}
-              onTap={() => pack(slot)}
-              onDrop={(x, y) => dropOnCrate(slot, x, y)}
-            />
-          ))}
-        </View>
-      </View>
+      <LooseTable
+        item={item}
+        slots={slotsOnTable(a, step, shelf)}
+        grid={grid}
+        packed={packed}
+        packing={step === "pack"}
+        focused={step === "ones"}
+        bubbles={bubbles}
+        onTap={pack}
+        onDrop={dropOnCrate}
+      />
 
       {asking ? (
         <Choices
@@ -277,7 +162,6 @@ export default function PackTens({
   );
 }
 
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -286,30 +170,4 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
   },
-  shelf: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    alignSelf: "stretch",
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: colors.atCream,
-    borderWidth: 2,
-    borderColor: colors.atMintDeep,
-  },
-  shelfCrates: { flexDirection: "row", flexWrap: "wrap", gap: 6, flex: 1 },
-  table: {
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: "transparent",
-    padding: 4,
-  },
-  focus: {
-    borderColor: colors.atYellow,
-    backgroundColor: "rgba(255,229,138,0.25)",
-  },
-  loose: { flexDirection: "row", flexWrap: "wrap" },
 });

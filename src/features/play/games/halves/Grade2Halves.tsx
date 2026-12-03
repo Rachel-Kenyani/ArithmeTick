@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import MonkeyArt from "@/components/illustrations/MonkeyArt";
 import { sfx } from "@/services/audio";
@@ -9,14 +10,14 @@ import { colors, fonts } from "@/theme";
 
 import { DragItem } from "../place-value/DragItem";
 import { FullBadge, Loose, Prompt, TARGET, partStyles, type Bubble } from "../place-value/parts";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "share" | "answer" | "solved";
 
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1400;
 const MONKEYS = [
   { id: "monkey-1", tone: "#8a5a33" },
   { id: "monkey-2", tone: "#6b4a2e" },
@@ -41,7 +42,7 @@ export default function Grade2Halves({ level, grade = 2, total, shares = 2, item
   const [step, setStep] = useState<Step>("share");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const plateRefs = useRef<(ComponentRef<typeof View> | null)[]>([]);
   const bubbleN = useRef(0);
   const doneRef = useRef(false);
@@ -112,10 +113,6 @@ export default function Grade2Halves({ level, grade = 2, total, shares = 2, item
     schedule(onSolved, SOLVED_HANDOFF_MS);
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const fitAcross = size ? (size.w - 24 - (monkeys.length - 1) * 20 - monkeys.length * 42) / (monkeys.length * 2) : TARGET;
   const cell = size ? Math.floor(Math.max(30, Math.min(56, (size.w - 120) / 5, fitAcross))) : TARGET;
   const perRow = Math.min(half, 2);

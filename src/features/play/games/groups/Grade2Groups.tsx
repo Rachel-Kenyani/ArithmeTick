@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn } from "react-native-reanimated";
+import { SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
@@ -9,14 +10,14 @@ import { colors, fonts } from "@/theme";
 
 import { DragItem } from "../place-value/DragItem";
 import { FullBadge, Loose, Prompt, TARGET, partStyles, type Bubble } from "../place-value/parts";
-import { CountBubble } from "../ten-frame/components/CountBubble";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "plant" | "answer" | "solved";
 
 const DRAFT_VERSION = 1;
-const SOLVED_HANDOFF_MS = 1400;
 const SKIP_STEP_MS = 1200;
 const SOIL = "#8A5A33";
 const SOIL_DEEP = "#5E3B1E";
@@ -31,7 +32,7 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
   const [step, setStep] = useState<Step>("plant");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<number, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const holeIds = useMemo(() => Array.from({ length: groups }, (_, i) => `hole-${i + 1}`), [groups]);
   const holeRefs = useRef<(ComponentRef<typeof View> | null)[]>([]);
   const bubbleN = useRef(0);
@@ -103,10 +104,6 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
     schedule(onSolved, SOLVED_HANDOFF_MS);
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const seed = size ? Math.floor(Math.max(TARGET - 4, Math.min(60, (size.w - 80) / (groups * 2.8)))) : TARGET;
   const holeW = seed * each + 10 * (each - 1) + 36;
   const id = `g2-l${String(level ?? 0).padStart(2, "0")}`;

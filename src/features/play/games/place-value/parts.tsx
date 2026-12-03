@@ -8,9 +8,9 @@ import { narration } from "@/services/voice/narration";
 import type { PlaceValuePuzzle } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
-import { CountBubble } from "../ten-frame/components/CountBubble";
-import { NumberTile } from "../ten-frame/components/NumberTile";
-import { WhiteTenFrame } from "../ten-frame/components/WhiteTenFrame";
+import { CountBubble } from "@/features/play/games/shared/components/CountBubble";
+import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
+import { WhiteTenFrame } from "@/features/play/games/shared/components/WhiteTenFrame";
 
 export const TARGET = 48;
 

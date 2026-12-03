@@ -4,7 +4,7 @@ import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 import CounterFace from "@/features/play/components/CounterFace";
 import { colors, fonts } from "@/theme";
 
-import { WhiteTenFrame } from "../ten-frame/components/WhiteTenFrame";
+import { WhiteTenFrame } from "@/features/play/games/shared/components/WhiteTenFrame";
 
 type Palette = "teal" | "purple" | "gold";
 
@@ -13,7 +13,7 @@ const TRAY_PAD = 8;
 const FRAME_GAP = 10;
 const TALLY_HEIGHT = 0;
 
-export function slotOwners(terms: number[]): number[] {
+function slotOwners(terms: number[]): number[] {
   return terms.flatMap((n, t) => Array.from({ length: n }, () => t));
 }
 

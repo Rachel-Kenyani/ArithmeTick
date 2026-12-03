@@ -12,7 +12,7 @@ export function needsBorrow(place: "ones" | "tens", a: number, b: number): boole
   return top.tens - (top.ones < bottom.ones ? 1 : 0) < bottom.tens;
 }
 
-export function borrowedTop(a: number, b: number): Record<Place, number> {
+function borrowedTop(a: number, b: number): Record<Place, number> {
   const top = digitsOf(a);
   const fromTens = needsBorrow("ones", a, b);
   const fromHundreds = needsBorrow("tens", a, b);

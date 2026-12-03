@@ -7,8 +7,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import CounterFace, { type CounterItem } from "@/features/play/components/CounterFace";
 import { colors, fonts } from "@/theme";
 
-import { useBreath } from "../ten-frame/hooks/useBreath";
-import { SPRING_UI } from "../ten-frame/utils/motion";
+import { useBreath } from "@/features/play/games/shared/hooks/useBreath";
+import { SPRING_UI } from "@/features/play/games/shared/motion";
 import { LIMITS, MAX_COLS, MAX_ROWS, dimsAt, type Dims, type Puzzle } from "./logic";
 
 const GUIDE = Array.from({ length: MAX_ROWS * MAX_COLS }, (_, i) => ({ r: Math.floor(i / MAX_COLS), c: i % MAX_COLS }));

@@ -98,5 +98,5 @@ const styles = StyleSheet.create({
   },
   optionOn: { borderColor: colors.jgTeal },
   optionPressed: { backgroundColor: colors.atMint },
-  optionText: { fontFamily: fonts.textBold, fontSize: 18, color: "#141414", flexShrink: 1 },
+  optionText: { fontFamily: fonts.textBold, fontSize: 18, color: colors.inputInk, flexShrink: 1 },
 });

@@ -3,11 +3,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { ClockIcon } from "@/components/ui/icons";
 import { LOW_TIME_SECONDS } from "@/components/top-bar/constants";
 import { formatLeft, spokenLeft } from "@/components/top-bar/format";
-import { fonts } from "@/theme";
+import { edges, fonts } from "@/theme";
+
+const LOW_INK = "#7a5200";
 
 export default function TimePill({ secondsLeft, paused = false }: Readonly<{ secondsLeft: number; paused?: boolean }>) {
   const low = !paused && secondsLeft < LOW_TIME_SECONDS;
-  const ink = low ? "#7a5200" : "#00554f";
+  const ink = low ? LOW_INK : "#00554f";
   return (
     <View
       accessible
@@ -16,7 +18,7 @@ export default function TimePill({ secondsLeft, paused = false }: Readonly<{ sec
       style={[styles.time, low ? styles.timeLow : styles.timeCalm]}
     >
       <View style={styles.clock}>
-        <ClockIcon size={18} strokeWidth={2.4} color={low ? "#7a5200" : "#006a62"} />
+        <ClockIcon size={18} strokeWidth={2.4} color={low ? LOW_INK : edges.teal} />
       </View>
       <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[styles.timeText, { color: ink }]}>
         {paused ? "Paused" : formatLeft(secondsLeft)}

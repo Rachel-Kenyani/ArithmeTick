@@ -3,7 +3,7 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { SPRING_UI } from "../ten-frame/utils/motion";
+import { SPRING_UI } from "@/features/play/games/shared/motion";
 import { activateProps } from "@/services/a11y";
 
 export function DragItem({

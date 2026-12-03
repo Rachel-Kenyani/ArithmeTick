@@ -14,7 +14,7 @@ export default function StarsPill({ stars, onPress }: Readonly<{ stars: number; 
       onPress={onPress}
       style={({ pressed }) => [styles.stars, pressed ? styles.pressed : null]}
     >
-      <StarIcon size={22} fill="#ffd54a" stroke="#1b1b1b" strokeWidth={1.7} />
+      <StarIcon size={22} fill={colors.jgSun} stroke={colors.jgOutline} strokeWidth={1.7} />
       <Text style={styles.starsText}>{stars}</Text>
     </Pressable>
   );

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { cancelAnimation, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { BREATHE_MS, RM, breathe } from "../utils/motion";
+import { BREATHE_MS, RM, breathe } from "@/features/play/games/shared/motion";
 
 export function useBreath(on: boolean, a: number, b: number, rest: number, ms = BREATHE_MS) {
   const v = useSharedValue(rest);

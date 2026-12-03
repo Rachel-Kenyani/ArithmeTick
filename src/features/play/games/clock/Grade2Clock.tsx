@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
@@ -11,7 +11,8 @@ import { CheckIcon } from "@/components/ui/icons";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
 import { CLOCK_STEPS, clockExplanation, clockMinuteTarget, clockStepPrompt, type ClockStage } from "./clockLogic";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const HINT_AFTER = 2;
@@ -38,7 +39,7 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
   const [solved, setSolved] = useState(false);
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [stageMisses, setStageMisses] = useState(0);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const [angle, setAngle] = useState(0);
   const [minuteAngle, setMinuteAngle] = useState(0);
   const [stage, setStage] = useState<ClockStage>(CLOCK_STEPS[0]);
@@ -107,10 +108,6 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
     onSolved();
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const face = size ? Math.floor(Math.max(260, Math.min(340, size.w - 32, size.h - 200))) : 280;
   const r = face / 2;
   const ring = r - TARGET / 2 - 10;

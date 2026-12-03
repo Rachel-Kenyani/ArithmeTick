@@ -1,25 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
 import { narration } from "@/services/voice/narration";
 import type { ColumnsProps } from "@/types/domain";
 
-import { COUNT_STEP_MS } from "../ten-frame/constants";
-import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import ColumnSum, { FLY_MS } from "./ColumnSum";
 import type { Place } from "./PlaceValueChart";
 import CountingFrames, { framesLayout } from "./CountingFrames";
 import CountingGroups, { groupsLayout } from "./CountingGroups";
 import { Prompt, ReplayOrNext, TARGET, partStyles } from "./parts";
-import { sameSize } from "./packTensLogic";
 import { carriedInto, choicesFor, columnTerms, columnTotals, columnsClip, columnsPrompt, focusPlace, isCarriedInto, nextStep, writtenDigits, type ColumnsStep } from "./columnsLogic";
+import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 /** Three rows of the smallest bottle tops (22) with their gaps, plus the tray's padding and border. */
 const TRAY_MIN_HEIGHT = 3 * 22 * 1.12 + 2 * 8 + 4;
 const DRAFT_VERSION = 2;
-const SOLVED_HANDOFF_MS = 1600;
 const CARRY_SHOW_MS = 900;
 
 type CarryPhase = "none" | "show" | "flying" | "landed";
@@ -30,7 +29,7 @@ export default function Grade3Columns({ level = 0, a, b, item = "mango", waiting
   const [step, setStep] = useState<ColumnsStep>("ones");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [marks, setMarks] = useState<Partial<Record<number, number>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const [carryPhase, setCarryPhase] = useState<CarryPhase>("none");
   const doneRef = useRef(false);
 
@@ -124,12 +123,6 @@ export default function Grade3Columns({ level = 0, a, b, item = "mango", waiting
     sfx.groupPulse();
     advance();
   };
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (sameSize(prev, width, height) ? prev : { w: width, h: height }));
-  };
-
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.root} bounces={false} showsVerticalScrollIndicator={false} testID={`g3-columns-l${level}-${a}-${b}`}>

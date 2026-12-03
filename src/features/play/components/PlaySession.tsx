@@ -84,7 +84,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
             pointerEvents={instructing ? "none" : "auto"}
           >
             <ScaledFill>
-              <LevelContent level={level} childName={profile.name} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />
+              <LevelContent level={level} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />
             </ScaledFill>
           </Animated.View>
           {missedAt !== null && !celebrating ? <TryAgainPill key={missedAt} reduced={reduced} /> : null}

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
-import { styles } from "../styles";
-import { keyframes } from "../utils/motion";
+import { styles } from "@/features/play/games/ten-frame/styles";
+import { keyframes } from "@/features/play/games/shared/motion";
 
 const SHOW_MS = 1400;
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
@@ -13,6 +13,7 @@ import { keyframes } from "../ten-frame/utils/motion";
 import { useCalmMotion } from "@/hooks/useCalm";
 
 import { followCount } from "./followCount";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 const STONES = 10;
 const COUNT_STEP_MS = 1200;
@@ -26,7 +27,7 @@ export function choicesFor(answer: number, step: number): number[] {
   return [answer + step, answer, answer + 1];
 }
 
-export function trackPrompt(from: number, step: number, solved: boolean, started: boolean): string {
+function trackPrompt(from: number, step: number, solved: boolean, started: boolean): string {
   if (solved) return step === -1 ? `You counted back from ${from}!` : "You counted in tens!";
   if (started) return "What number comes next?";
   return step === -1 ? `Count back from ${from}. Which number is missing?` : "Count on in tens. Which number is missing?";
@@ -43,7 +44,7 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [missesHere, setMissesHere] = useState(0);
   const [hops, setHops] = useState<Partial<Record<number, { n: number; delayMs: number }>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const doneRef = useRef(false);
 
   const next = missing.find((n) => !filled.includes(n));
@@ -110,10 +111,6 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
     });
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const stone = size ? Math.floor(Math.max(TARGET, Math.min(72, (size.w - 24 - 4 * 10) / 5, (size.h - 260) / 2.6))) : 56;
   const choices = next === undefined ? [] : choicesFor(next, step);
 

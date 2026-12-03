@@ -68,7 +68,6 @@ export function gridFor(
   return { cols: best.cols, pitch: Math.floor(best.pitch) };
 }
 
-
 export function plural(item: CounterItem, n = 2): string {
   if (item === "cap") return n === 1 ? "bottle top" : "bottle tops";
   if (n === 1) return item;
@@ -76,12 +75,6 @@ export function plural(item: CounterItem, n = 2): string {
 }
 
 export const itemWord = (item: CounterItem) => (item === "cap" ? "bottle top" : item);
-
-export const sameSize = (
-  prev: { w: number; h: number } | null,
-  w: number,
-  h: number,
-) => prev !== null && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1;
 
 /** Marks a loose item as packed. False when it's already in a crate, so a double tap can't count one item twice. */
 export function claimSlot(packed: Set<number>, slot: number): boolean {

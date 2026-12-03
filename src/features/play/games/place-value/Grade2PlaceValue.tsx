@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn, ZoomOut } from "react-native-reanimated";
 
 import type { CounterItem } from "@/features/play/components/CounterFace";
@@ -13,6 +13,7 @@ import { DragItem } from "./DragItem";
 import PackTens from "./PackTens";
 import TakeFromTens from "./TakeFromTens";
 import { Crate, Equation, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 type Step = "move" | "answer" | "solved";
 
@@ -47,7 +48,7 @@ function CountOn({ level, a, b, item = "tomato", palActive, waiting = false, onS
   const [step, setStep] = useState<Step>("move");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const busyRef = useRef(false);
   const doneRef = useRef(false);
   const crateRef = useRef<ComponentRef<typeof View>>(null);
@@ -128,10 +129,6 @@ function CountOn({ level, a, b, item = "tomato", palActive, waiting = false, onS
     schedule(onSolved, end + SOLVED_HANDOFF_MS);
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const cell = size ? Math.floor(Math.max(26, Math.min(44, (size.w - 60) / 5.6, (size.h - 300) / 3.4))) : 36;
   const smallCell = Math.max(8, Math.round(cell * 0.3));
   const choices = useMemo(() => choicesFor(answer), [answer]);

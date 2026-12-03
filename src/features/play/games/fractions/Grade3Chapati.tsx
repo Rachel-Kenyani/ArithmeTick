@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { FadeIn } from "react-native-reanimated";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Text as SvgText } from "react-native-svg";
@@ -16,6 +16,7 @@ import { followCount } from "../number-track/followCount";
 import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import { QUARTERS, chapatiPieces, pieceGap, type Cut } from "./chapatiLogic";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 type Step = "cut" | "name" | "solved";
 
@@ -30,12 +31,12 @@ function cutLabel(count: number): string {
   return count === 1 ? "cut into 2 equal pieces" : "not cut yet";
 }
 
-export function fractionChoices(parts: number): { top: number; bottom: number }[] {
+function fractionChoices(parts: number): { top: number; bottom: number }[] {
   const near = [2, 3, 4, 8].filter((b) => b !== parts).slice(0, 2);
   return [parts, ...near].sort((x, y) => x - y).map((bottom) => ({ top: 1, bottom }));
 }
 
-export function chapatiPrompt(step: Step, parts: number): string {
+function chapatiPrompt(step: Step, parts: number): string {
   return {
     cut: "Cut the chapati into 4 equal pieces. Slide your finger along each dashed line.",
     name: "Brijo has 1 of 4 equal pieces. What fraction of the chapati is that?",
@@ -50,7 +51,7 @@ interface Stroke {
   y2: number;
 }
 
-export function strokeCut({ x1, y1, x2, y2 }: Stroke, r: number): Cut | null {
+function strokeCut({ x1, y1, x2, y2 }: Stroke, r: number): Cut | null {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const near = r * 0.45;
@@ -81,7 +82,7 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
   const [trail, setTrail] = useState<Stroke | null>(null);
   const trailRef = useRef<Stroke | null>(null);
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const doneRef = useRef(false);
 
   useEffect(() => {
@@ -141,11 +142,6 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
     setStep("solved");
     schedule(() => sfx.solved(), 300);
     schedule(onSolved, SOLVED_HANDOFF_MS);
-  };
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
   };
 
   const box = size ? Math.max(180, Math.min(size.w - 40, size.h - 40)) : 0;

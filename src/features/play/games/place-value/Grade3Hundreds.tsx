@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 
 import type { CounterItem } from "@/features/play/components/CounterFace";
@@ -14,8 +14,9 @@ import { DragItem } from "./DragItem";
 import { Choices } from "./PackTensParts";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
-import { claimSlot, inside, sameSize } from "./packTensLogic";
+import { claimSlot, inside } from "./packTensLogic";
 import { CRATE_GAP, CRATES_PER_BOX, crateLayout, cratesOnTable, onesShown, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
@@ -33,7 +34,7 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
   const [step, setStep] = useState<HundredsStep>("pack");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const closingRef = useRef(false);
   const boxRef = useRef(0);
   const doneRef = useRef(false);
@@ -130,11 +131,6 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
       schedule(() => sfx.solved(), 300);
       schedule(onSolved, SOLVED_HANDOFF_MS);
     }
-  };
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (sameSize(prev, width, height) ? prev : { w: width, h: height }));
   };
 
   const testID = `g3-hundreds-l${level ?? 0}-${a}`;

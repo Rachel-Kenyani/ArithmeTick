@@ -21,7 +21,7 @@ const POP = ZoomIn.springify()
   .damping(20)
   .reduceMotion(ReduceMotion.System);
 
-export function placeValueLabel(place: Place, digit: number): string {
+function placeValueLabel(place: Place, digit: number): string {
   const width = String(PLACE_VALUE[place]).length;
   return digit === 0 ? "0".repeat(width) : String(digit * PLACE_VALUE[place]);
 }

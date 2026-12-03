@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
@@ -10,8 +10,9 @@ import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Prompt, partStyles, type Bubble } from "./parts";
-import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, sameSize, slotsOnTable, type Step } from "./packTensLogic";
+import { claimSlot, clipFor, gridFor, inside, itemWord, promptFor, slotsOnTable, type Step } from "./packTensLogic";
 import { Choices, LooseSlot, PackCrate } from "./PackTensParts";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
@@ -47,7 +48,7 @@ export default function PackTens({
     draft?.version === DRAFT_VERSION ? draft.misses : 0,
   );
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const closingRef = useRef(false);
   const crateRef = useRef(0);
   const doneRef = useRef(false);
@@ -179,12 +180,6 @@ export default function PackTens({
     else finish();
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) =>
-      sameSize(prev, width, height) ? prev : { w: width, h: height },
-    );
-  };
   const crateCell = size ? Math.floor(Math.min(36, (size.w - 60) / 6)) : 30;
   const slots = slotsOnTable(a, step, shelf);
   const grid = useMemo(() => gridFor(size, 10, crateCell), [size, crateCell]);
@@ -276,7 +271,6 @@ export default function PackTens({
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   root: {

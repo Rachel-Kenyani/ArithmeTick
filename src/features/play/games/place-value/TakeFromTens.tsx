@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion, ZoomIn, ZoomOut } from "react-native-reanimated";
 
 import BasketArt from "@/components/illustrations/BasketArt";
@@ -13,6 +13,7 @@ import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 import { answerSummary, claimGive, needsOpening, plural } from "./packTensLogic";
 import { Crate, Equation, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 type Step = "giveCrates" | "open" | "giveOnes" | "tens" | "ones" | "solved";
 
@@ -42,7 +43,7 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
   const [step, setStep] = useState<Step>(() => firstStep(a, b));
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<string, Bubble>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const [shortCounted, setShortCounted] = useState(false);
   const bubbleN = useRef(0);
   const doneRef = useRef(false);
@@ -163,10 +164,6 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
     schedule(onSolved, SOLVED_HANDOFF_MS);
   };
 
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  };
   const cell = size ? Math.floor(Math.max(TARGET - 4, Math.min(52, (size.w - 40) / 5 - 6, (size.h - 380) / 3))) : 44;
   const many = plural(item);
   const id = `g2-l${String(level ?? 0).padStart(2, "0")}`;

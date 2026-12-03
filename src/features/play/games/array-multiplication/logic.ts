@@ -16,7 +16,7 @@ export interface Dims {
   cols: number;
 }
 
-export interface DimLimits {
+interface DimLimits {
   minRows: number;
   maxRows: number;
   maxCols: number;
@@ -26,7 +26,7 @@ export const LIMITS: DimLimits = { minRows: 1, maxRows: MAX_ROWS, maxCols: MAX_C
 
 export const SHOW_AFTER_MISSES = 2;
 
-export type MissKind = "rows" | "cols" | "both";
+type MissKind = "rows" | "cols" | "both";
 
 export function missKind(dims: Dims, pz: Puzzle): MissKind | null {
   const rowsOk = dims.rows === pz.rows;
@@ -77,7 +77,7 @@ export function answerChoices(pz: Puzzle): number[] {
   return [...options].sort((a, b) => a - b);
 }
 
-export const skipCount = (pz: Puzzle) => Array.from({ length: pz.rows }, (_, r) => (r + 1) * pz.cols).join(", ");
+const skipCount = (pz: Puzzle) => Array.from({ length: pz.rows }, (_, r) => (r + 1) * pz.cols).join(", ");
 
 export const showLine = (pz: Puzzle) => `Here are ${pz.rows} rows of ${pz.cols} seeds. Let's count them: ${skipCount(pz)}.`;
 

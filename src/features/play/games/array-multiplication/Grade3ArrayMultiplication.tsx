@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
@@ -30,6 +30,7 @@ import {
   type Puzzle,
 } from "./logic";
 import { useCalmMotion } from "@/hooks/useCalm";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 type Phase = "build" | "show" | "locked" | "answer" | "solved";
 
@@ -47,7 +48,7 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
   const pz = useMemo(() => normalizePuzzle(targetRows, targetCols), [targetRows, targetCols]);
   const reduced = useCalmMotion();
   const schedule = useScheduler();
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const [resumed] = useState(() => resumeArray(draft));
   const [phase, setPhase] = useState<Phase>(resumed.answering ? "answer" : "build");
   const [childDims, setChildDims] = useState<Dims>(resumed.dims);
@@ -58,11 +59,6 @@ export default function Grade3ArrayMultiplication({ level, item = "cap", rows: t
   const tag = `g3-l${String(level ?? 0).padStart(2, "0")}`;
 
   const dims = phase === "build" ? constrain(childDims, LIMITS) : { rows: pz.rows, cols: pz.cols };
-
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev && Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1 ? prev : { w: width, h: height }));
-  }, []);
 
   const onDims = useCallback((rows: number, cols: number) => {
     setChildDims({ rows, cols });

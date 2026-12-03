@@ -51,8 +51,12 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "sfx": "node scripts/render-sfx.mjs",
-    "lint": "expo lint",
+    "lottie": "node scripts/make-celebration-lottie.mjs",
+    "voice-clips": "node scripts/voice-clips.mjs",
+    "lint": "expo lint -- --max-warnings 0",
     "test": "jest",
+    "test:watch": "jest --watch",
+    "check": "npm run typecheck && npm run lint && npm test",
     "test:ci": "jest --ci --coverage --coverageReporters=text-summary"
   },
   "private": true,

@@ -46,5 +46,5 @@ export default function BackButton({ href, fallbackHref = "/", onPress, label = 
 const styles = StyleSheet.create({
   edge: { top: EDGE, backgroundColor: edges.sun },
   face: { backgroundColor: colors.jgSun, alignItems: "center", justifyContent: "center" },
-  pressed: { backgroundColor: "#ffdb63", transform: [{ translateY: EDGE - 2 }] },
+  pressed: { backgroundColor: colors.jgSunPressed, transform: [{ translateY: EDGE - 2 }] },
 });

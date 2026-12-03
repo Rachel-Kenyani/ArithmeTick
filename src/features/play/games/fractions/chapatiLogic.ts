@@ -1,6 +1,6 @@
 export type Cut = "down" | "across";
 
-export interface ChapatiPiece {
+interface ChapatiPiece {
   id: string;
   /** Start and end angle in degrees, clockwise from the right-hand edge. */
   from: number;

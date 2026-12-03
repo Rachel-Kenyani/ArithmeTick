@@ -13,7 +13,7 @@ const TRAY_PAD = 8;
 const FRAME_GAP = 10;
 const TALLY_HEIGHT = 0;
 
-export function slotOwners(terms: number[]): number[] {
+function slotOwners(terms: number[]): number[] {
   return terms.flatMap((n, t) => Array.from({ length: n }, () => t));
 }
 

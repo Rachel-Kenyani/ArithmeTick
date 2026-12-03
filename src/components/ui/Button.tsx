@@ -30,7 +30,7 @@ const FACE: Record<ButtonVariant, { bg: string; pressed: string; text: string; e
   teal: { bg: colors.jgTeal, pressed: "#00a395", text: colors.white, edge: edges.teal },
   purple: { bg: colors.jgPurple, pressed: "#8a5dd6", text: colors.white, edge: edges.purple },
   white: { bg: colors.white, pressed: "#f6fbfa", text: colors.black, edge: edges.white },
-  sun: { bg: colors.jgSun, pressed: "#ffdb63", text: colors.jgOutline, edge: edges.sun },
+  sun: { bg: colors.jgSun, pressed: colors.jgSunPressed, text: colors.jgOutline, edge: edges.sun },
 };
 
 const SIZES = {

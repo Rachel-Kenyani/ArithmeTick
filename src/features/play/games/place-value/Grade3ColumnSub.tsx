@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { sfx } from "@/services/audio";
@@ -15,8 +15,8 @@ import { groupsLayout } from "./CountingGroups";
 import type { Place } from "./PlaceValueChart";
 import { Prompt, ReplayOrNext, TARGET, partStyles } from "./parts";
 import { choicesFor, digitsOf } from "./columnsLogic";
-import { sameSize } from "./packTensLogic";
 import { columnTakeAway, firstSubStep, needsBorrow, nextSubStep, rewrittenTop, subClip, subFocus, subPrompt, subWritten, type SubStep } from "./subColumnsLogic";
+import { useMeasuredSize } from "../useMeasuredSize";
 
 const DRAFT_VERSION = 1;
 const SOLVED_HANDOFF_MS = 1600;
@@ -34,7 +34,7 @@ export default function Grade3ColumnSub({ level = 0, a, b, waiting = false, onSt
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [taken, setTaken] = useState<number[]>([]);
   const [marks, setMarks] = useState<Partial<Record<number, number>>>({});
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { size, onLayout } = useMeasuredSize();
   const [borrowPhase, setBorrowPhase] = useState<BorrowPhase>("start");
   const [replays, setReplays] = useState(0);
   const doneRef = useRef(false);
@@ -125,11 +125,6 @@ export default function Grade3ColumnSub({ level = 0, a, b, waiting = false, onSt
       schedule(() => sfx.solved(), 300);
       schedule(onSolved, SOLVED_HANDOFF_MS);
     }
-  };
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (sameSize(prev, width, height) ? prev : { w: width, h: height }));
   };
 
   const caps = Array.from({ length: from }, (_, i) => i);

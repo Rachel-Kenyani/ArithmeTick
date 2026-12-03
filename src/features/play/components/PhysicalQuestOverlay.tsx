@@ -34,7 +34,6 @@ import Divider from "@/components/ui/Divider";
 export interface PhysicalQuestOverlayProps {
   grade: Grade;
   task?: QuestTask;
-  childName: string;
   story?: string;
   levelNumber?: number;
   onConfirmed(): void;
@@ -192,7 +191,6 @@ function newSum(): GrownUpSum {
 export default function PhysicalQuestOverlay({
   grade,
   task = "groups",
-  childName,
   story = "",
   levelNumber = 0,
   onConfirmed,
@@ -411,12 +409,6 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     backgroundColor: colors.jgCard,
     borderRadius: 24,
-  },
-  title: {
-    fontFamily: fonts.textBold,
-    fontSize: 26,
-    color: colors.atTeal,
-    textAlign: "center",
   },
   picture: { alignItems: "center", gap: 8 },
   groups: { flexDirection: "column", gap: 14, alignItems: "center" },

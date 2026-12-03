@@ -12,22 +12,23 @@ import type { FractionProps } from "@/types/domain";
 import { colors, fonts } from "@/theme";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
+import { followCount } from "../number-track/followCount";
 import { COUNT_STEP_MS } from "../ten-frame/constants";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
+import { QUARTERS, chapatiPieces, pieceGap, type Cut } from "./chapatiLogic";
 
-type Step = "cut" | "give" | "name" | "solved";
-type Cut = "down" | "across";
+type Step = "cut" | "name" | "solved";
 
 const DRAFT_VERSION = 1;
 const SOLVED_HANDOFF_MS = 1600;
 const COUNT_HOLD_MS = 1400;
+const MAX_SILENT_MS = 3000;
 const CUTS: readonly Cut[] = ["down", "across"];
-const QUARTERS = [
-  { id: "top-right", dx: 1, dy: -1, from: -90, to: 0 },
-  { id: "bottom-right", dx: 1, dy: 1, from: 0, to: 90 },
-  { id: "bottom-left", dx: -1, dy: 1, from: 90, to: 180 },
-  { id: "top-left", dx: -1, dy: -1, from: 180, to: 270 },
-] as const;
+
+function cutLabel(count: number): string {
+  if (count >= CUTS.length) return "cut into 4 equal pieces";
+  return count === 1 ? "cut into 2 equal pieces" : "not cut yet";
+}
 
 export function fractionChoices(parts: number): { top: number; bottom: number }[] {
   const near = [2, 3, 4, 8].filter((b) => b !== parts).slice(0, 2);
@@ -37,7 +38,6 @@ export function fractionChoices(parts: number): { top: number; bottom: number }[
 export function chapatiPrompt(step: Step, parts: number): string {
   return {
     cut: "Cut the chapati into 4 equal pieces. Slide your finger along each dashed line.",
-    give: "Tap 1 piece to give to Brijo.",
     name: "Brijo has 1 of 4 equal pieces. What fraction of the chapati is that?",
     solved: `1 out of ${parts} equal pieces is 1 quarter!`,
   }[step];
@@ -76,7 +76,6 @@ function wedge(r: number, from: number, to: number): string {
 export default function Grade3Chapati({ level = 0, parts, waiting = false, onStruggle, onAttempt, onSolved, draft, onDraft }: Readonly<FractionProps>) {
   const schedule = useScheduler();
   const [cuts, setCuts] = useState<Cut[]>([]);
-  const [given, setGiven] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("cut");
   const [counted, setCounted] = useState(0);
   const [trail, setTrail] = useState<Stroke | null>(null);
@@ -94,27 +93,38 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
     sfx.bundle();
     const now = [...cuts, line];
     setCuts(now);
-    if (now.length === CUTS.length) schedule(() => setStep("give"), 600);
+    if (now.length === CUTS.length) schedule(() => setStep("name"), 600);
   };
 
-  const give = (id: string) => {
-    if (step !== "give" || waiting) return;
-    sfx.snap(0);
-    setGiven(id);
-    schedule(() => setStep("name"), 700);
-  };
+  const stopFollowing = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopFollowing.current?.(), []);
 
-  const countPieces = () => {
-    QUARTERS.forEach((_, i) => {
+  /** Counts the quarters aloud, lighting each as Brijo says its number, then carries on. */
+  const countPieces = (then: () => void) => {
+    stopFollowing.current?.();
+    const run = QUARTERS.map((_, i) => i + 1);
+    const finish = () => {
+      stopFollowing.current = null;
       schedule(() => {
-        sfx.snap(i);
-        narration.number(i + 1);
-        setCounted(i + 1);
-      }, (i + 1) * COUNT_STEP_MS);
-    });
-    const end = QUARTERS.length * COUNT_STEP_MS + COUNT_HOLD_MS;
-    schedule(() => setCounted(0), end);
-    return end;
+        setCounted(0);
+        then();
+      }, COUNT_HOLD_MS);
+    };
+    const light = (i: number) => {
+      sfx.snap(i);
+      setCounted(i + 1);
+    };
+    if (!narration.isVoiceOn()) {
+      run.forEach((_, i) => schedule(() => light(i), (i + 1) * COUNT_STEP_MS));
+      schedule(finish, run.length * COUNT_STEP_MS);
+      return;
+    }
+    const follower = followCount(run, narration.subscribe, light, finish);
+    stopFollowing.current = follower.stop;
+    schedule(() => {
+      if (!follower.hasBegun()) follower.finish();
+    }, MAX_SILENT_MS);
+    narration.count(run);
   };
 
   const pick = (bottom: number) => {
@@ -124,7 +134,7 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
     if (!correct) {
       setMisses((m) => m + 1);
       sfx.nudge();
-      schedule(onStruggle, countPieces());
+      countPieces(() => onStruggle?.());
       return;
     }
     doneRef.current = true;
@@ -164,9 +174,10 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
       scheduleOnRN(endStroke);
     },
   });
-  const gapOut = cuts.length === CUTS.length ? box * 0.035 : 0;
+  const pieces = chapatiPieces(cuts);
+  const gap = box * pieceGap(cuts);
   const tag = `g3-l${String(level).padStart(2, "0")}`;
-  const clip = { cut: `${tag}-cut`, give: `${tag}-give`, name: `${tag}-name`, solved: "" }[step];
+  const clip = { cut: `${tag}-cut`, name: `${tag}-name`, solved: "" }[step];
 
   return (
     <View style={styles.root} testID={`g3-chapati-l${level}-${parts}`}>
@@ -175,20 +186,19 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
       <View style={styles.stage} onLayout={onLayout}>
         {size ? (
           <GestureDetector gesture={slice}>
-            <View style={{ width: box, height: box }} accessibilityLabel={`Chapati, ${cuts.length === CUTS.length ? "cut into 4 equal pieces" : "not cut yet"}`}>
+            <View style={{ width: box, height: box }} accessibilityLabel={`Chapati, ${cutLabel(cuts.length)}`}>
               <Svg width={box} height={box} viewBox={`${-box / 2} ${-box / 2} ${box} ${box}`}>
-                {cuts.length < CUTS.length ? (
+                {pieces.length === 0 ? (
                   <ChapatiBody r={r} id="whole" />
                 ) : (
-                  QUARTERS.map((q, i) => {
-                    const away = given === q.id ? box * 0.09 : gapOut;
-                    const number = i < counted ? i + 1 : null;
-                    const lit = number !== null || given === q.id;
+                  pieces.map((q, i) => {
+                    const number = pieces === QUARTERS && i < counted ? i + 1 : null;
+                    const lit = number !== null;
                     const mid = (((q.from + q.to) / 2) * Math.PI) / 180;
                     const nx = Math.cos(mid) * r * 0.55;
                     const ny = Math.sin(mid) * r * 0.55;
                     return (
-                      <G key={q.id} transform={`translate(${q.dx * away} ${q.dy * away})`}>
+                      <G key={q.id} transform={`translate(${q.dx * gap} ${q.dy * gap})`}>
                         <Defs>
                           <ClipPath id={`piece-${q.id}`}>
                             <Path d={wedge(r * 1.1, q.from, q.to)} />
@@ -211,8 +221,6 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
                     );
                   })
                 )}
-                {cuts.includes("down") && cuts.length < CUTS.length ? <Line x1={0} y1={-r - 6} x2={0} y2={r + 6} stroke={colors.atInk} strokeWidth={3} /> : null}
-                {cuts.includes("across") && cuts.length < CUTS.length ? <Line x1={-r - 6} y1={0} x2={r + 6} y2={0} stroke={colors.atInk} strokeWidth={3} /> : null}
                 {step === "cut" && !cuts.includes("down") ? <Line x1={0} y1={-r - 10} x2={0} y2={r + 10} stroke={colors.atPurple} strokeWidth={3} strokeDasharray="8 7" /> : null}
                 {step === "cut" && !cuts.includes("across") ? <Line x1={-r - 10} y1={0} x2={r + 10} y2={0} stroke={colors.atPurple} strokeWidth={3} strokeDasharray="8 7" /> : null}
                 {trail && step === "cut" ? <Line {...trail} stroke={colors.atInk} strokeWidth={4} strokeLinecap="round" opacity={0.5} /> : null}
@@ -224,17 +232,6 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
               {step === "cut" && !cuts.includes("across") ? (
                 <Pressable onPress={() => cut("across")} accessibilityRole="button" accessibilityLabel="Cut across the middle" style={[styles.cutHit, { top: box / 2 - TARGET / 2, left: box / 2 - r - 10, height: TARGET, width: (r + 10) * 2 }]} />
               ) : null}
-              {step === "give"
-                ? QUARTERS.map((q) => (
-                    <Pressable
-                      key={`hit-${q.id}`}
-                      onPress={() => give(q.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${q.id.replace("-", " ")} piece of chapati. Tap to give it to Brijo`}
-                      style={[styles.cutHit, { left: box / 2 + (q.dx > 0 ? 6 : -r * 0.95), top: box / 2 + (q.dy > 0 ? 6 : -r * 0.95), width: r * 0.9, height: r * 0.9 }]}
-                    />
-                  ))
-                : null}
             </View>
           </GestureDetector>
         ) : null}

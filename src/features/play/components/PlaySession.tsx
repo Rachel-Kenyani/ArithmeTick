@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +21,7 @@ import type { ChildProfile } from "@/types/models";
 import { GRADE_META } from "@/types/domain";
 import { colors } from "@/theme";
 import { useCalmMotion } from "@/hooks/useCalm";
+import { narration } from "@/services/voice/narration";
 
 export default function PlaySession({ profile, level }: Readonly<{ profile: ChildProfile; level: LevelDef }>) {
   const reduced = useCalmMotion();
@@ -49,6 +50,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
   const story = storyFor(level.grade, level.number);
   const [storyOpen, setStoryOpen] = useState(!isQuest && story !== null);
   const inert = celebrating || timeUp;
+  const instructing = useSyncExternalStore(narration.subscribeInstructing, narration.isInstructing);
   const sm = width >= 640;
   const gutter = gutterFor(width);
 
@@ -79,6 +81,7 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
             testID={`play-mat-g${profile.grade}-l${levelNumber}-pal-${palActive ? "on" : "off"}`}
             style={styles.mat}
             entering={reduced ? undefined : FadeIn.duration(300)}
+            pointerEvents={instructing ? "none" : "auto"}
           >
             <ScaledFill>
               <LevelContent level={level} childName={profile.name} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />

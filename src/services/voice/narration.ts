@@ -41,7 +41,25 @@ function publish(range: SpokenRange | null) {
   )
     return;
   spoken = range;
+  if (range === null) setInstructing(false);
   listeners.forEach((fn) => fn(range));
+}
+
+/**
+ * True while Brijo reads an instruction. The play area ignores taps until she finishes, so a tap can't start a second
+ * voice over hers. A cap makes sure a lost "finished" event can never lock the game.
+ */
+let instructing = false;
+let instructingCap: ReturnType<typeof setTimeout> | null = null;
+const instructingListeners = new Set<() => void>();
+const MAX_INSTRUCTING_MS = 15000;
+
+function setInstructing(next: boolean) {
+  if (instructingCap) clearTimeout(instructingCap);
+  instructingCap = next ? setTimeout(() => setInstructing(false), MAX_INSTRUCTING_MS) : null;
+  if (next === instructing) return;
+  instructing = next;
+  instructingListeners.forEach((fn) => fn());
 }
 
 function stopAll() {
@@ -170,7 +188,7 @@ function playParts(text: string, parts: Part[], ticket: number) {
     } else if (read.length) {
       first = { text, from: part.from, to: part.to };
     }
-    publish(first);
+    if (first) publish(first);
 
     const finish = () => {
       if (finished || ticket !== run) return;
@@ -268,9 +286,10 @@ function setVoiceOn(next: boolean) {
   voiceListeners.forEach((fn) => fn());
 }
 
-function say(text: string, parts: Part[], force = false) {
+function say(text: string, parts: Part[], force = false, instruction = false) {
   if (!voiceOn && !force) return;
   stopAll();
+  setInstructing(instruction);
   try {
     const playable = parts.filter(
       (p) => VOICE_CLIPS[p.id] !== undefined || p.to > p.from,
@@ -293,16 +312,17 @@ export const narration = {
         { id: levelClip(grade, level, "ask"), from: 0, to: wordsOf(text).length },
       ],
       force,
+      true,
     );
   },
   done(line: string, grade: number, level: number) {
     say(line, [{ id: levelClip(grade, level, "done"), from: 0, to: wordsOf(line).length }]);
   },
   prompt(text: string, clipId: string) {
-    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }]);
+    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }], false, true);
   },
   replay(text: string, clipId: string) {
-    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }], true);
+    say(text, [{ id: clipId, from: 0, to: wordsOf(text).length }], true, true);
   },
   number(n: number) {
     say(String(n), [{ id: `num-${n}`, from: 0, to: 1 }]);
@@ -331,6 +351,7 @@ export const narration = {
         { id: `quest-${task}`, from: split, to: wordsOf(text).length },
       ],
       force,
+      true,
     );
   },
   stop: stopAll,
@@ -343,6 +364,13 @@ export const narration = {
   current: () => spoken,
   setVoiceOn,
   isVoiceOn: () => voiceOn,
+  isInstructing: () => instructing,
+  subscribeInstructing(fn: () => void) {
+    instructingListeners.add(fn);
+    return () => {
+      instructingListeners.delete(fn);
+    };
+  },
   subscribeVoice(fn: () => void) {
     voiceListeners.add(fn);
     return () => {

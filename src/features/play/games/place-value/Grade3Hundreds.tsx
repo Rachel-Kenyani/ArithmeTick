@@ -15,7 +15,7 @@ import { Choices } from "./PackTensParts";
 import PlaceValueChart from "./PlaceValueChart";
 import { Crate, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
 import { claimSlot, inside, sameSize } from "./packTensLogic";
-import { CRATE_GAP, CRATES_PER_BOX, crateLayout, cratesOnTable, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
+import { CRATE_GAP, CRATES_PER_BOX, crateLayout, cratesOnTable, onesShown, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
@@ -140,8 +140,8 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
   const testID = `g3-hundreds-l${level ?? 0}-${a}`;
   if (!size) return <View style={styles.root} onLayout={onLayout} testID={testID} />;
 
-  const table = cratesOnTable(answers.crates, packed, step === "pack");
-  const layout = crateLayout(size, step === "pack" ? CRATES_PER_BOX : Math.max(1, table.shown.length), step === "pack");
+  const slots = cratesOnTable(answers.crates, packed, step, boxes);
+  const layout = crateLayout(size, step === "pack" ? CRATES_PER_BOX : Math.max(1, slots.length), step === "pack");
   const shown = (s: AskStep) => ["hundreds", "tens", "ones", "solved"].indexOf(step) > ["hundreds", "tens", "ones"].indexOf(s);
 
   return (
@@ -167,23 +167,28 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
       ) : null}
 
       <View style={[styles.table, step === "tens" ? styles.focus : null]}>
-        {step === "pack" ? null : <Text style={partStyles.head}>Crates of ten</Text>}
+        {step === "pack" || slots.length === 0 ? null : <Text style={partStyles.head}>Crates of ten</Text>}
         <View style={[styles.crates, { width: layout.cols * crateSlot(layout.cell).w + (layout.cols - 1) * CRATE_GAP }]}>
-          {table.shown.map((crate) => (
+          {slots.map(({ crate, packed: gone }) => (
             <View key={`crate-${crate}`} style={{ ...crateSlot(layout.cell), alignItems: "center", justifyContent: "center" }}>
+              {gone ? null : (
               <DragItem enabled={step === "pack"} onTap={() => pack(crate)} onDrop={(x, y) => dropOnBox(crate, x, y)} hitSlop={Math.max(0, Math.ceil((TARGET - crateSlot(layout.cell).h) / 2))} label={step === "pack" ? "Crate of ten. Tap or drag it into the box" : "Crate of ten"}>
                 <Crate item={item} cell={layout.cell} bubble={bubbles[`c${crate}`]} />
               </DragItem>
+              )}
             </View>
           ))}
         </View>
-        {table.waiting > 0 ? <Text style={styles.waiting}>{`${table.waiting} more ${table.waiting === 1 ? "crate" : "crates"} waiting`}</Text> : null}
       </View>
 
       <View style={[styles.table, styles.onesRow, step === "ones" ? styles.focus : null]}>
-        {Array.from({ length: answers.ones }, (_, i) => (
-          <Loose key={i} item={item} size={34} bubble={bubbles[`o${i}`]} />
-        ))}
+        {onesShown(step)
+          ? Array.from({ length: answers.ones }, (_, i) => (
+              <Animated.View key={`one-${i}`} entering={POP}>
+                <Loose item={item} size={34} bubble={bubbles[`o${i}`]} />
+              </Animated.View>
+            ))
+          : null}
       </View>
 
       {step === "hundreds" || step === "tens" || step === "ones" ? <Choices key={step} unit={step} target={answers[step]} onPick={answer} /> : null}
@@ -226,7 +231,6 @@ const styles = StyleSheet.create({
   table: { alignItems: "center", gap: 4, borderRadius: 14, borderWidth: 2, borderColor: "transparent", padding: 4 },
   onesRow: { flexDirection: "row", gap: 6, minHeight: 44 },
   focus: { borderColor: colors.atYellow, backgroundColor: "rgba(255,229,138,0.25)" },
-  waiting: { fontFamily: fonts.textBold, fontSize: 15, color: colors.atInk, opacity: 0.75 },
   crates: { flexDirection: "row", flexWrap: "wrap", gap: CRATE_GAP },
   box: { alignItems: "center", gap: 2, padding: 6, borderRadius: 12, backgroundColor: WOOD, borderWidth: 3, borderColor: WOOD_DARK },
   boxGlow: { shadowColor: colors.atYellow, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 },

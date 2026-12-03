@@ -13,7 +13,7 @@ import { CountBubble } from "../ten-frame/components/CountBubble";
 import { NumberTile } from "../ten-frame/components/NumberTile";
 import { useScheduler } from "../ten-frame/hooks/useScheduler";
 
-type Step = "plant" | "count" | "answer" | "solved";
+type Step = "plant" | "answer" | "solved";
 
 const DRAFT_VERSION = 1;
 const SOLVED_HANDOFF_MS = 1400;
@@ -28,7 +28,6 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
   const schedule = useScheduler();
   const answer = groups * each;
   const [inHole, setInHole] = useState<number[]>(() => Array.from({ length: groups }, () => 0));
-  const [counted, setCounted] = useState(0);
   const [step, setStep] = useState<Step>("plant");
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
   const [bubbles, setBubbles] = useState<Partial<Record<number, Bubble>>>({});
@@ -55,7 +54,7 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
     setInHole(next);
     if (next.every((n) => n === each)) {
       sfx.groupPulse();
-      schedule(() => setStep("count"), 600);
+      schedule(() => setStep("answer"), 600);
     }
   };
 
@@ -77,16 +76,6 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
     bubbleN.current += 1;
     const n = bubbleN.current;
     setBubbles((prev) => ({ ...prev, [hole]: { label, delayMs, n } }));
-  };
-
-  const countHole = (hole: number) => {
-    if (step !== "count" || waiting || hole !== counted) return;
-    const total = (hole + 1) * each;
-    show(hole, total, 0);
-    narration.number(total);
-    sfx.snap(hole);
-    setCounted(hole + 1);
-    if (hole + 1 === groups) schedule(() => setStep("answer"), 900);
   };
 
   const skipCountAloud = () => {
@@ -125,11 +114,10 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
 
   const prompt = {
     plant: `Put ${each} ${many} in each hole.`,
-    count: `Count in ${each === 2 ? "twos" : String(each) + "s"}. Tap each hole.`,
     answer: `How many ${many} does Brijo need?`,
     solved: `${groups} groups of ${each} make ${answer}!`,
   }[step];
-  const clip = { plant: `${id}-plant`, count: `${id}-twos`, answer: `${id}-need`, solved: "" }[step];
+  const clip = { plant: `${id}-plant`, answer: `${id}-need`, solved: "" }[step];
 
   return (
     <View style={styles.root} onLayout={onLayout} testID={`g2-groups-l${level ?? 0}-${groups}x${each}`}>
@@ -150,19 +138,17 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
           <View style={styles.holes}>
             {holeIds.map((holeId, hole) => {
               const n = inHole[hole];
-              const tappable = step === "count" && hole === counted;
               return (
-                <Pressable
+                <View
                   key={holeId}
                   ref={(r) => {
                     holeRefs.current[hole] = r;
                   }}
                   collapsable={false}
-                  onPress={() => countHole(hole)}
-                  disabled={!tappable}
-                  accessibilityRole={tappable ? "button" : "image"}
+                  accessible
+                  accessibilityRole="image"
                   accessibilityLabel={`Hole ${hole + 1}, ${n} ${n === 1 ? item : many}${n === each ? ", full" : ""}`}
-                  style={[styles.hole, { width: holeW, minHeight: seed + 30 }, tappable ? styles.holeTap : null, n === each && step === "plant" ? styles.holeFull : null]}
+                  style={[styles.hole, { width: holeW, minHeight: seed + 30 }, n === each && step === "plant" ? styles.holeFull : null]}
                 >
                   <View style={[styles.seeds, { minHeight: seed }]}>
                     {Array.from({ length: n }, (_, s) => (
@@ -173,7 +159,7 @@ export default function Grade2Groups({ level, groups, each, item = "seed", waiti
                   </View>
                   {n === each ? <FullBadge /> : null}
                   {bubbles[hole] ? <CountBubble key={bubbles[hole].n} label={bubbles[hole].label} delayMs={bubbles[hole].delayMs} size={holeW} /> : null}
-                </Pressable>
+                </View>
               );
             })}
           </View>

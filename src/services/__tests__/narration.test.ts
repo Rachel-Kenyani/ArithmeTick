@@ -208,3 +208,30 @@ describe("spoken numbers", () => {
     expect(joinSpokenNumbers([["twelve", 0]])).toEqual([["12", 0]]);
   });
 });
+
+describe("narration.isInstructing", () => {
+  it("is on while an instruction plays and off once Brijo finishes", () => {
+    narration.prompt("Tap or drag a tomato", "pv-pack");
+    expect(narration.isInstructing()).toBe(true);
+    finishClip();
+    jest.advanceTimersByTime(500);
+    expect(narration.isInstructing()).toBe(false);
+  });
+
+  it("stays on through the greeting before a level's instruction", () => {
+    narration.story("Make thirty-four.", 2, 1);
+    finishClip();
+    expect(narration.isInstructing()).toBe(true);
+  });
+
+  it("is off while counting, so counting never blocks taps", () => {
+    narration.count([50, 49]);
+    expect(narration.isInstructing()).toBe(false);
+  });
+
+  it("turns itself off if a finish never arrives", () => {
+    narration.prompt("Tap or drag a tomato", "pv-pack");
+    jest.advanceTimersByTime(15000);
+    expect(narration.isInstructing()).toBe(false);
+  });
+});

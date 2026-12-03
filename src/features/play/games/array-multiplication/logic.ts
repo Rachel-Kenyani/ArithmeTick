@@ -1,11 +1,9 @@
-import { colors } from "@/theme";
-
 export const MAX_ROWS = 5;
 export const MAX_COLS = 6;
 const DEFAULT_ROWS = 3;
 const DEFAULT_COLS = 4;
 
-export const ROW_TONES = [colors.atPlum, colors.atTealLight, colors.atYellow, colors.atPurpleLight] as const;
+const MAX_TARGET_ROWS = 4;
 
 export interface Puzzle {
   rows: number;
@@ -51,7 +49,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function normalizePuzzle(rows = DEFAULT_ROWS, cols = DEFAULT_COLS): Puzzle {
   let r = Math.round(rows);
   let c = Math.round(cols);
-  const fits = r >= 2 && r <= ROW_TONES.length && c >= 2 && c <= MAX_COLS;
+  const fits = r >= 2 && r <= MAX_TARGET_ROWS && c >= 2 && c <= MAX_COLS;
   if (!fits) {
     r = DEFAULT_ROWS;
     c = DEFAULT_COLS;
@@ -83,6 +81,5 @@ export const skipCount = (pz: Puzzle) => Array.from({ length: pz.rows }, (_, r) 
 
 export const showLine = (pz: Puzzle) => `Here are ${pz.rows} rows of ${pz.cols} seeds. Let's count them: ${skipCount(pz)}.`;
 
-export const countLine = "Tap each row to count the seeds.";
 export const askLine = (pz: Puzzle) => `How many seeds? ${pz.rows} × ${pz.cols} = ?`;
 export const recountLine = (pz: Puzzle) => `Count the rows again: ${skipCount(pz)}. How many seeds?`;

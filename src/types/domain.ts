@@ -11,6 +11,8 @@ export interface GradeModuleProps {
     target: number;
     answer: number;
     correct: boolean;
+    /** The game showed the right answer itself, so it shouldn't also say "have another go". */
+    revealed?: boolean;
   }) => void;
   onSolved: () => void;
   item?: CounterItem;

@@ -1,5 +1,5 @@
 import { choicesFor, columnTerms, columnTotals, digitsOf, nextStep } from "../place-value/columnsLogic";
-import { cratesOnTable, splitHundreds, nextAsk } from "../place-value/hundredsLogic";
+import { cratesOnTable, onesShown, splitHundreds, nextAsk } from "../place-value/hundredsLogic";
 import { around, claimSlot, inside, plural, promptFor, sameSize } from "../place-value/packTensLogic";
 
 // Jest moves this above the imports when it runs, so the logic modules see the stand-in chart height.
@@ -76,17 +76,34 @@ describe("claimSlot", () => {
 });
 
 describe("cratesOnTable", () => {
-  it("puts out only the next 10 crates while packing, so each one is big enough to tap", () => {
-    expect(cratesOnTable(24, [], true)).toEqual({ shown: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], waiting: 14 });
+  const slotsOf = (slots: { crate: number; packed: boolean }[]) => slots.map((s) => (s.packed ? "_" : s.crate));
+
+  it("puts out the first 10 crates, and a tapped crate leaves an empty slot instead of the next one sliding in", () => {
+    expect(slotsOf(cratesOnTable(24, [], "pack", 0))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(slotsOf(cratesOnTable(24, [0, 3], "pack", 0))).toEqual(["_", 1, 2, "_", 4, 5, 6, 7, 8, 9]);
   });
 
-  it("brings out the next 10 as crates go into a box", () => {
-    const packed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-    expect(cratesOnTable(24, packed, true)).toEqual({ shown: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21], waiting: 2 });
+  it("brings out the next 10 only once the first box has closed", () => {
+    const firstTen = Array.from({ length: 10 }, (_, i) => i);
+    expect(slotsOf(cratesOnTable(24, firstTen, "pack", 0))).toEqual(Array(10).fill("_"));
+    expect(slotsOf(cratesOnTable(24, firstTen, "pack", 1))).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   });
 
-  it("shows every crate left once packing is over", () => {
-    const packed = Array.from({ length: 20 }, (_, i) => i);
-    expect(cratesOnTable(24, packed, false)).toEqual({ shown: [20, 21, 22, 23], waiting: 0 });
+  it("keeps the leftover crates away until the question about them", () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => i);
+    expect(cratesOnTable(24, twenty, "pack", 2)).toEqual([]);
+    expect(cratesOnTable(24, twenty, "hundreds", 2)).toEqual([]);
+    expect(slotsOf(cratesOnTable(24, twenty, "tens", 2))).toEqual([20, 21, 22, 23]);
+    expect(slotsOf(cratesOnTable(24, twenty, "ones", 2))).toEqual([20, 21, 22, 23]);
+  });
+});
+
+describe("onesShown", () => {
+  it("shows the loose ones only from the question about them", () => {
+    expect(onesShown("pack")).toBe(false);
+    expect(onesShown("hundreds")).toBe(false);
+    expect(onesShown("tens")).toBe(false);
+    expect(onesShown("ones")).toBe(true);
+    expect(onesShown("solved")).toBe(true);
   });
 });

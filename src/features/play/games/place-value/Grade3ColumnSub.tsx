@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { FadeIn } from "react-native-reanimated";
 import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
@@ -14,6 +14,7 @@ import { CountCap } from "./CountingFrames";
 import { groupsLayout } from "./CountingGroups";
 import type { Place } from "./PlaceValueChart";
 import { Prompt, ReplayOrNext, TARGET, partStyles } from "./parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { choicesFor, digitsOf } from "./columnsLogic";
 import { columnTakeAway, firstSubStep, needsBorrow, nextSubStep, rewrittenTop, subClip, subFocus, subPrompt, subWritten, type SubStep } from "./subColumnsLogic";
 import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
@@ -151,13 +152,13 @@ export default function Grade3ColumnSub({ level = 0, a, b, waiting = false, onSt
       <View style={styles.actions}>
         {borrowing && borrowPhase === "landed" ? <ReplayOrNext onReplay={replayBorrow} onNext={finishBorrow} /> : null}
         {answering ? (
-          <Animated.View key={step} entering={FadeIn.duration(220)} style={partStyles.choices}>
+          <Lockable key={step} entering={FadeIn.duration(220)} style={partStyles.choices}>
             {choices.map((n) => (
               <Pressable key={n} onPress={() => pick(n)} accessibilityRole="button" accessibilityLabel={String(n)} style={partStyles.choice}>
                 <Text style={partStyles.choiceText}>{n}</Text>
               </Pressable>
             ))}
-          </Animated.View>
+          </Lockable>
         ) : null}
       </View>
     </ScrollView>

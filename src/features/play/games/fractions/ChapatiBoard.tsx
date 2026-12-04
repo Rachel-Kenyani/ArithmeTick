@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { GestureDetector, type usePanGesture } from "react-native-gesture-handler";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Text as SvgText } from "react-native-svg";
 
@@ -7,6 +7,7 @@ import { colors } from "@/theme";
 
 import { TARGET } from "../place-value/parts";
 import { QUARTERS, chapatiPieces, cutLabel, edges, pieceGap, wedge, type ChapatiStep, type Cut, type Stroke } from "./chapatiLogic";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 type Props = Readonly<{
   box: number;
@@ -27,7 +28,7 @@ export function ChapatiBoard({ box, cuts, step, counted, trail, slice, onCut }: 
   const cutting = step === "cut";
   return (
     <GestureDetector gesture={slice}>
-      <View style={{ width: box, height: box }} accessibilityLabel={`Chapati, ${cutLabel(cuts.length)}`}>
+      <Lockable style={{ width: box, height: box }} accessibilityLabel={`Chapati, ${cutLabel(cuts.length)}`}>
         <Svg width={box} height={box} viewBox={`${-box / 2} ${-box / 2} ${box} ${box}`}>
           {pieces.length === 0 ? (
             <ChapatiBody r={r} id="whole" />
@@ -73,7 +74,7 @@ export function ChapatiBoard({ box, cuts, step, counted, trail, slice, onCut }: 
         {cutting && !cuts.includes("across") ? (
           <Pressable onPress={() => onCut("across")} accessibilityRole="button" accessibilityLabel="Cut across the middle" style={[styles.cutHit, { top: box / 2 - TARGET / 2, left: box / 2 - r - 10, height: TARGET, width: (r + 10) * 2 }]} />
         ) : null}
-      </View>
+      </Lockable>
     </GestureDetector>
   );
 }

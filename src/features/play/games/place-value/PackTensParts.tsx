@@ -7,6 +7,7 @@ import { DragItem } from "./DragItem";
 import { colors } from "@/theme";
 
 import { Crate, Loose, TARGET, partStyles, type Bubble } from "./parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { around, itemWord } from "./packTensLogic";
 
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
@@ -29,6 +30,7 @@ export function PackCrate({
   onPress: () => void;
 }>) {
   return (
+    <Lockable>
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
@@ -37,6 +39,7 @@ export function PackCrate({
     >
       <Crate item={item} cell={cell} filled={inCrate} glow={glow} countLast />
     </Pressable>
+    </Lockable>
   );
 }
 
@@ -90,7 +93,7 @@ export function Choices({
   onPick: (n: number) => void;
 }>) {
   return (
-    <Animated.View entering={FadeIn.duration(220)} style={partStyles.choices}>
+    <Lockable entering={FadeIn.duration(220)} style={partStyles.choices}>
       {around(target).map((n) => (
         <Pressable
           key={n}
@@ -102,7 +105,7 @@ export function Choices({
           <Text style={partStyles.choiceText}>{n}</Text>
         </Pressable>
       ))}
-    </Animated.View>
+    </Lockable>
   );
 }
 

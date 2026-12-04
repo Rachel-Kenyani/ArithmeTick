@@ -18,6 +18,7 @@ import { keyframes } from "@/features/play/games/shared/motion";
 import { colors, fonts } from "@/theme";
 
 import { itemName, paletteFor, type Fx, type FxMap, type Step } from "./takeAwayLogic";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 const POP_IN = ZoomIn.springify()
   .stiffness(380)
@@ -57,6 +58,7 @@ export function Counter({
   }));
 
   return (
+    <Lockable>
     <Pressable
       disabled={!onPress}
       onPress={() => onPress?.(slot)}
@@ -80,6 +82,7 @@ export function Counter({
         ) : null}
       </Animated.View>
     </Pressable>
+    </Lockable>
   );
 }
 
@@ -134,7 +137,7 @@ export function Choices({
   onPick,
 }: Readonly<{ options: readonly number[]; onPick: (n: number) => void }>) {
   return (
-    <Animated.View entering={FadeIn.duration(220)} style={styles.choices}>
+    <Lockable entering={FadeIn.duration(220)} style={styles.choices}>
       {options.map((n) => (
         <Pressable
           key={n}
@@ -146,7 +149,7 @@ export function Choices({
           <Text style={styles.choiceText}>{n}</Text>
         </Pressable>
       ))}
-    </Animated.View>
+    </Lockable>
   );
 }
 

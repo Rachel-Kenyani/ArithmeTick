@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { FadeIn } from "react-native-reanimated";
 import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
@@ -13,6 +13,7 @@ import type { Place } from "./PlaceValueChart";
 import CountingFrames, { framesLayout } from "./CountingFrames";
 import CountingGroups, { groupsLayout } from "./CountingGroups";
 import { Prompt, ReplayOrNext, TARGET, partStyles } from "./parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { carriedInto, choicesFor, columnTerms, columnTotals, columnsClip, columnsPrompt, focusPlace, isCarriedInto, nextStep, writtenDigits, type ColumnsStep } from "./columnsLogic";
 import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
@@ -142,13 +143,13 @@ export default function Grade3Columns({ level = 0, a, b, item = "mango", waiting
       <View style={styles.actions}>
         {carryAsk && carryPhase === "landed" ? <ReplayOrNext onReplay={replayCarry} onNext={finishCarry} /> : null}
         {adding && allCounted ? (
-          <Animated.View key={step} entering={FadeIn.duration(220)} style={partStyles.choices}>
+          <Lockable key={step} entering={FadeIn.duration(220)} style={partStyles.choices}>
             {choices.map((n) => (
               <Pressable key={n} onPress={() => pick(n)} accessibilityRole="button" accessibilityLabel={String(n)} style={partStyles.choice}>
                 <Text style={partStyles.choiceText}>{n}</Text>
               </Pressable>
             ))}
-          </Animated.View>
+          </Lockable>
         ) : null}
       </View>
     </ScrollView>

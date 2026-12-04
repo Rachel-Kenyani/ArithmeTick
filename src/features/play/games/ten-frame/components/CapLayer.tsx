@@ -1,5 +1,5 @@
 import type { CounterItem } from "@/features/play/components/CounterFace";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { CAP_IDS, ROW_SIZE, TARGET_TOP } from "../constants";
 import type { useTenFrameGame } from "../hooks/useTenFrameGame";
@@ -7,6 +7,7 @@ import { isSlotBelow, slotOf } from "../logic/caps";
 import { styles } from "../styles";
 import type { GroupTone } from "../types";
 import { BottleCap } from "./BottleCap";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 type Game = ReturnType<typeof useTenFrameGame>;
 
@@ -40,7 +41,7 @@ export function CapLayer({
   item,
 }: Readonly<CapLayerProps>) {
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.capLayer]}>
+    <Lockable style={[StyleSheet.absoluteFill, styles.capLayer]}>
       {CAP_IDS.map((id) => {
         const inSlot = slotOf(placed, id);
         return (
@@ -66,6 +67,6 @@ export function CapLayer({
           />
         );
       })}
-    </View>
+    </Lockable>
   );
 }

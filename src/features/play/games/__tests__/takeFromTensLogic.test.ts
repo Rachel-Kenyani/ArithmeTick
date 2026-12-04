@@ -1,4 +1,4 @@
-import { answerSummary, claimGive, clipFor, firstStep, looseCellFor, needsOpening, promptFor } from "../place-value/takeFromTensLogic";
+import { answerSummary, claimGive, clipFor, firstStep, looseCellFor, needsOpening, promptFor, answerShown } from "../place-value/takeFromTensLogic";
 
 jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));
 
@@ -50,7 +50,7 @@ describe("promptFor", () => {
   const facts = { item: "orange" as const, cratesToGive: 1, onesToGive: 7, full: 4, loose: 2, answer: 45 };
   it("words each step for the child", () => {
     expect(promptFor("giveCrates", facts)).toBe("Give Brijo 1 full crate. Tap a full crate.");
-    expect(promptFor("open", facts)).toBe("Brijo needs 7 oranges. There are only 2 left over. Let us open a full crate!");
+    expect(promptFor("open", facts)).toBe("Brijo needs 7 oranges. There are only 2 left over, so Brijo opens a full crate.");
     expect(promptFor("open", { ...facts, loose: 1 })).toContain("There is only 1 left over");
     expect(promptFor("giveOnes", facts)).toBe("Tap 7 oranges to give to Brijo.");
     expect(promptFor("tens", facts)).toBe("How many full crates are left?");
@@ -83,5 +83,20 @@ describe("looseCellFor", () => {
   });
   it("shrinks to fit the width on a narrow board", () => {
     expect(looseCellFor({ w: 300, h: 800 }, 48)).toBe(46);
+  });
+});
+
+describe("answerShown", () => {
+  it("fills the tens digit once the crates are counted, then the whole answer", () => {
+    expect(answerShown(27, false, false)).toBe("?");
+    expect(answerShown(27, false, true)).toBe("2?");
+    expect(answerShown(27, true, true)).toBe(27);
+  });
+});
+
+describe("open-a-crate line", () => {
+  it("stays the same after the crate opens, so Brijo doesn't read it again", () => {
+    const facts = { item: "flower" as const, cratesToGive: 1, onesToGive: 8, full: 3, answer: 27 };
+    expect(promptFor("open", { ...facts, loose: 5 })).toBe(promptFor("open", { ...facts, loose: 15 }));
   });
 });

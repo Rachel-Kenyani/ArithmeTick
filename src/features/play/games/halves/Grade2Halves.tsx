@@ -10,6 +10,7 @@ import { colors, fonts } from "@/theme";
 
 import { DragItem } from "../place-value/DragItem";
 import { FullBadge, Loose, Prompt, TARGET, partStyles, type Bubble } from "../place-value/parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
 
 import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
@@ -190,13 +191,13 @@ export default function Grade2Halves({ level, grade = 2, total, shares = 2, item
 
           <View style={styles.actions}>
             {step === "answer" ? (
-              <Animated.View entering={FadeIn.duration(220)} style={partStyles.choices}>
+              <Lockable entering={FadeIn.duration(220)} style={partStyles.choices}>
                 {around(half).map((n) => (
                   <Pressable key={n} onPress={() => pick(n)} accessibilityRole="button" accessibilityLabel={String(n)} style={partStyles.choice}>
                     <Text style={partStyles.choiceText}>{n}</Text>
                   </Pressable>
                 ))}
-              </Animated.View>
+              </Lockable>
             ) : null}
           </View>
         </>

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { SPRING_UI } from "@/features/play/games/shared/motion";
 import { activateProps } from "@/services/a11y";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 export function DragItem({
   enabled,
@@ -68,9 +69,9 @@ export function DragItem({
 
   return (
     <GestureDetector gesture={gesture}>
-      <Animated.View accessible accessibilityRole={enabled ? "button" : "image"} accessibilityLabel={label} {...activateProps(enabled ? onTap : undefined)} style={st}>
+      <Lockable accessible accessibilityRole={enabled ? "button" : "image"} accessibilityLabel={label} {...activateProps(enabled ? onTap : undefined)} style={st}>
         {children}
-      </Animated.View>
+      </Lockable>
     </GestureDetector>
   );
 }

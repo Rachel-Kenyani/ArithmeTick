@@ -11,8 +11,8 @@ describe("clock step order", () => {
   });
 
   it("asks for the long hand first, in o'clock and half past levels", () => {
-    expect(clockStepPrompt(3, false, "minute")).toBe("Make it 3 o'clock. First, tap 12 to move the long hand.");
-    expect(clockStepPrompt(4, true, "minute")).toBe("Make it half past 4. First, tap 6 to move the long hand.");
+    expect(clockStepPrompt(3, false, "minute")).toBe("Make it 3 o'clock. First, tap a number to move the long hand.");
+    expect(clockStepPrompt(4, true, "minute")).toBe("Make it half past 4. First, tap a number to move the long hand.");
   });
 
   it("asks for the short hand second", () => {

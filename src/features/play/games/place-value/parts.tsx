@@ -12,6 +12,8 @@ import { CountBubble } from "@/features/play/games/shared/components/CountBubble
 import { NumberTile } from "@/features/play/games/shared/components/NumberTile";
 import { WhiteTenFrame } from "@/features/play/games/shared/components/WhiteTenFrame";
 
+import { answerShown } from "./takeFromTensLogic";
+
 export const TARGET = 48;
 
 export interface Bubble {
@@ -101,21 +103,31 @@ export function Equation({
   b,
   answer,
   solved,
-}: Readonly<{ op: Exclude<PlaceValuePuzzle["op"], "build">; a: number; b: number; answer: number; solved: boolean }>) {
+  tensKnown = false,
+}: Readonly<{
+  op: Exclude<PlaceValuePuzzle["op"], "build">;
+  a: number;
+  b: number;
+  answer: number;
+  solved: boolean;
+  /** The child has counted the full crates left, so the answer's tens digit is filled in before its ones. */
+  tensKnown?: boolean;
+}>) {
   const tile = 46;
   const font = 24;
   const sign = (s: string) => <Text style={styles.op}>{s}</Text>;
+  const shown = answerShown(answer, solved, tensKnown);
   return (
     <View
       style={[styles.strip, solved ? styles.stripWin : null]}
       accessible
-      accessibilityLabel={`${a} ${op === "add" ? "plus" : "take away"} ${b} equals ${solved ? answer : "what"}`}
+      accessibilityLabel={`${a} ${op === "add" ? "plus" : "take away"} ${b} equals ${shown === "?" ? "what" : shown}`}
     >
       <NumberTile value={a} tone="total" size={tile} fontSize={font} />
       {sign(op === "add" ? "+" : "−")}
       <NumberTile value={b} tone="five" size={tile} fontSize={font} />
       {sign("=")}
-      <NumberTile value={solved ? answer : "?"} tone={solved ? "win" : "ask"} size={tile} fontSize={font} />
+      <NumberTile value={shown} tone={solved ? "win" : "ask"} size={tile} fontSize={font} />
     </View>
   );
 }
@@ -148,9 +160,9 @@ const badgeStyles = StyleSheet.create({
 export const partStyles = StyleSheet.create({
   pill: {
     backgroundColor: colors.white,
-    borderRadius: 999,
+    borderRadius: 22,
     borderWidth: 3,
-    borderColor: colors.atMintDeep,
+    borderColor: colors.atYellow,
     paddingHorizontal: 16,
     paddingVertical: 6,
   },

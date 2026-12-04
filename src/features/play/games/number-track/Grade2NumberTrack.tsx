@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { FadeIn } from "react-native-reanimated";
 import { SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
@@ -9,6 +9,7 @@ import type { NumberTrackProps } from "@/types/domain";
 import { colors } from "@/theme";
 
 import { Prompt, TARGET, partStyles } from "../place-value/parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { useCalmMotion } from "@/hooks/useCalm";
 
@@ -122,13 +123,13 @@ export default function Grade2NumberTrack({ level, grade = 2, from, gaps, step =
 
           <View style={styles.actions}>
             {next !== undefined ? (
-              <Animated.View key={next} entering={FadeIn.duration(220)} style={partStyles.choices}>
+              <Lockable key={next} entering={FadeIn.duration(220)} style={partStyles.choices}>
                 {choices.map((c) => (
                   <Pressable key={c} onPress={() => pick(c)} accessibilityRole="button" accessibilityLabel={String(c)} style={partStyles.choice}>
                     <Text style={partStyles.choiceText}>{c}</Text>
                   </Pressable>
                 ))}
-              </Animated.View>
+              </Lockable>
             ) : null}
           </View>
         </>

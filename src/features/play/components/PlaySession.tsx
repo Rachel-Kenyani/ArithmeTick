@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HeroPop from "@/features/play/components/HeroPop";
 import LevelCelebrationModal from "@/features/play/components/LevelCelebrationModal";
 import LevelContent from "@/features/play/components/LevelContent";
+import { PlayLockProvider } from "@/features/play/games/shared/playLock";
 import StoryIntro from "@/features/play/components/StoryIntro";
 import { sceneFor, storyFor, treasureCount } from "@/data/stories";
 import ScreenTimeSheet from "@/features/play/components/ScreenTimeSheet";
@@ -84,7 +85,9 @@ export default function PlaySession({ profile, level }: Readonly<{ profile: Chil
             pointerEvents={instructing ? "none" : "auto"}
           >
             <ScaledFill>
-              <LevelContent level={level} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />
+              <PlayLockProvider locked={instructing}>
+                <LevelContent level={level} palActive={palActive} waiting={storyOpen} onStruggle={engagePal} onAttempt={handleAttempt} onDone={handleComplete} draft={draft} onDraft={handleDraft} />
+              </PlayLockProvider>
             </ScaledFill>
           </Animated.View>
           {missedAt !== null && !celebrating ? <TryAgainPill key={missedAt} reduced={reduced} /> : null}

@@ -5,6 +5,7 @@ import CounterFace from "@/features/play/components/CounterFace";
 import { colors, fonts } from "@/theme";
 
 import { WhiteTenFrame } from "@/features/play/games/shared/components/WhiteTenFrame";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 type Palette = "teal" | "purple" | "gold";
 
@@ -88,6 +89,7 @@ export function CountCap({ mark, taken, palette, cell, onTap }: Readonly<{ mark?
     );
   }
   return (
+    <Lockable>
     <Pressable
       onPress={onTap}
       disabled={mark !== undefined}
@@ -105,6 +107,7 @@ export function CountCap({ mark, taken, palette, cell, onTap }: Readonly<{ mark?
         </Animated.View>
       )}
     </Pressable>
+    </Lockable>
   );
 }
 

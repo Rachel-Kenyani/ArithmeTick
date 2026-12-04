@@ -13,6 +13,7 @@ import { DragItem } from "./DragItem";
 import PackTens from "./PackTens";
 import TakeFromTens from "./TakeFromTens";
 import { Crate, Equation, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
 
 type Step = "move" | "answer" | "solved";
@@ -183,13 +184,13 @@ function CountOn({ level, a, b, item = "tomato", palActive, waiting = false, onS
 
           <View style={styles.actions}>
             {step === "answer" ? (
-              <Animated.View entering={FadeIn.duration(220)} style={partStyles.choices}>
+              <Lockable entering={FadeIn.duration(220)} style={partStyles.choices}>
                 {choices.map((n) => (
                   <Pressable key={n} onPress={() => pick(n)} accessibilityRole="button" accessibilityLabel={String(n)} style={partStyles.choice}>
                     <Text style={partStyles.choiceText}>{n}</Text>
                   </Pressable>
                 ))}
-              </Animated.View>
+              </Lockable>
             ) : null}
           </View>
         </>

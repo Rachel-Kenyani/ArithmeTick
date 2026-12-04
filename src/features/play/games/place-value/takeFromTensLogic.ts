@@ -73,3 +73,9 @@ export function looseCellFor(size: { w: number; h: number } | null, target: numb
   if (!size) return 44;
   return Math.floor(Math.max(target - 4, Math.min(52, (size.w - 40) / 5 - 6, (size.h - 380) / 3)));
 }
+
+/** The answer box: "?" at first, the tens digit once the full crates are counted ("2?"), then the whole answer. */
+export function answerShown(answer: number, solved: boolean, tensKnown: boolean): number | string {
+  if (solved) return answer;
+  return tensKnown ? `${Math.floor(answer / 10)}?` : "?";
+}

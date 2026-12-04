@@ -111,7 +111,7 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
 
   return (
     <View style={styles.root} onLayout={onLayout} testID={testID}>
-      <Equation op="sub" a={a} b={b} answer={answer} solved={step === "solved"} />
+      <Equation op="sub" a={a} b={b} answer={answer} solved={step === "solved"} tensKnown={step === "ones"} />
       <Prompt
         text={promptFor(step, { item, cratesToGive, onesToGive, full, loose, answer })}
         clipId={clipFor(step, id)}

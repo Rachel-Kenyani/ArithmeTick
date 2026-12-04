@@ -1,4 +1,4 @@
-import { answerSummary, claimGive, clipFor, firstStep, looseCellFor, needsOpening, promptFor } from "../place-value/takeFromTensLogic";
+import { answerSummary, claimGive, clipFor, firstStep, looseCellFor, needsOpening, promptFor, answerShown } from "../place-value/takeFromTensLogic";
 
 jest.mock("../place-value/PlaceValueChart", () => ({ CHART_HEIGHT: 600 }));
 
@@ -83,5 +83,13 @@ describe("looseCellFor", () => {
   });
   it("shrinks to fit the width on a narrow board", () => {
     expect(looseCellFor({ w: 300, h: 800 }, 48)).toBe(46);
+  });
+});
+
+describe("answerShown", () => {
+  it("fills the tens digit once the crates are counted, then the whole answer", () => {
+    expect(answerShown(27, false, false)).toBe("?");
+    expect(answerShown(27, false, true)).toBe("2?");
+    expect(answerShown(27, true, true)).toBe(27);
   });
 });

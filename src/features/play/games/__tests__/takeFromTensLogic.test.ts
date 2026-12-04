@@ -93,3 +93,10 @@ describe("answerShown", () => {
     expect(answerShown(27, true, true)).toBe(27);
   });
 });
+
+describe("open-a-crate line", () => {
+  it("stays the same after the crate opens, so Brijo doesn't read it again", () => {
+    const facts = { item: "flower" as const, cratesToGive: 1, onesToGive: 8, full: 3, answer: 27 };
+    expect(promptFor("open", { ...facts, loose: 5 })).toBe(promptFor("open", { ...facts, loose: 15 }));
+  });
+});

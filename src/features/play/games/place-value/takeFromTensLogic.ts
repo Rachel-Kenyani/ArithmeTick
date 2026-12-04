@@ -46,9 +46,11 @@ export interface PromptFacts {
 export function promptFor(step: Step, f: PromptFacts): string {
   const many = plural(f.item);
   const cratesWord = f.cratesToGive === 1 ? "full crate" : "full crates";
+  // Once the crate is open there are ten more loose, but the line keeps the count from before, so it isn't read again.
+  const shortBy = f.loose >= f.onesToGive ? f.loose - 10 : f.loose;
   return {
     giveCrates: `Give Brijo ${f.cratesToGive} ${cratesWord}. Tap a full crate.`,
-    open: `Brijo needs ${f.onesToGive} ${many}. There ${f.loose === 1 ? "is" : "are"} only ${f.loose} left over, so Brijo opens a full crate.`,
+    open: `Brijo needs ${f.onesToGive} ${many}. There ${shortBy === 1 ? "is" : "are"} only ${shortBy} left over, so Brijo opens a full crate.`,
     giveOnes: `Tap ${f.onesToGive} ${plural(f.item, f.onesToGive)} to give to Brijo.`,
     tens: "How many full crates are left?",
     ones: `How many ${many} are left over?`,

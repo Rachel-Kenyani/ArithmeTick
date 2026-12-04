@@ -56,8 +56,8 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
       sfx.bundle();
       setFull((f) => f - 1);
       setLoose((l) => l + 10);
-      schedule(() => setStep("giveOnes"), 700);
-    }, 400);
+      schedule(() => setStep("giveOnes"), 500);
+    }, 300);
     return () => {
       clearTimeout(timer);
       openedRef.current = false;

@@ -151,6 +151,7 @@ describe("narration without a recording", () => {
     expect(speak).not.toHaveBeenCalled();
     expect(mockLoads).toHaveLength(0);
     expect(ranges.at(-1) ?? null).toBeNull();
+    jest.advanceTimersByTime(1000);
     expect(narration.isInstructing()).toBe(false);
   });
 
@@ -220,6 +221,8 @@ describe("narration.isInstructing", () => {
     expect(narration.isInstructing()).toBe(true);
     finishClip();
     jest.advanceTimersByTime(500);
+    expect(narration.isInstructing()).toBe(true);
+    jest.advanceTimersByTime(1000);
     expect(narration.isInstructing()).toBe(false);
   });
 
@@ -229,9 +232,24 @@ describe("narration.isInstructing", () => {
     expect(narration.isInstructing()).toBe(true);
   });
 
-  it("is off while counting, so counting never blocks taps", () => {
+  it("is on while counting, so a count isn't cut short by a tap", () => {
     narration.count([50, 49]);
-    expect(narration.isInstructing()).toBe(false);
+    expect(narration.isInstructing()).toBe(true);
+  });
+
+  it("doesn't pass a finishing line's end to a count started as that line ends", () => {
+    const seen: (SpokenRange | null)[] = [];
+    const stop = narration.subscribe((range) => {
+      if (range === null && seen.length === 0) {
+        narration.count([50]);
+        narration.subscribe((r) => seen.push(r));
+      }
+    });
+    narration.prompt("Tap or drag a tomato", "pv-pack");
+    finishClip();
+    jest.advanceTimersByTime(500);
+    stop();
+    expect(seen).not.toContain(null);
   });
 
   it("turns itself off if a finish never arrives", () => {

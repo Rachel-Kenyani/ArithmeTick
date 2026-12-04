@@ -41,7 +41,8 @@ function publish(range: SpokenRange | null) {
     return;
   spoken = range;
   if (range === null) setInstructing(false);
-  listeners.forEach((fn) => fn(range));
+  // A snapshot, so a listener that starts new speech (and subscribes) mid-publish doesn't also hear this range.
+  [...listeners].forEach((fn) => fn(range));
 }
 
 /**
@@ -53,12 +54,30 @@ let instructingCap: ReturnType<typeof setTimeout> | null = null;
 const instructingListeners = new Set<() => void>();
 const MAX_INSTRUCTING_MS = 15000;
 
-function setInstructing(next: boolean) {
-  if (instructingCap) clearTimeout(instructingCap);
-  instructingCap = next ? setTimeout(() => setInstructing(false), MAX_INSTRUCTING_MS) : null;
+/**
+ * Unlocking waits this long, so the short gaps between one line and the next (a count, then the next instruction)
+ * don't flash the board unlocked and locked again.
+ */
+const UNLOCK_GRACE_MS = 1000;
+let unlockTimer: ReturnType<typeof setTimeout> | null = null;
+
+function applyInstructing(next: boolean) {
   if (next === instructing) return;
   instructing = next;
   instructingListeners.forEach((fn) => fn());
+}
+
+function setInstructing(next: boolean) {
+  if (instructingCap) clearTimeout(instructingCap);
+  if (unlockTimer) clearTimeout(unlockTimer);
+  instructingCap = null;
+  unlockTimer = null;
+  if (next) {
+    instructingCap = setTimeout(() => applyInstructing(false), MAX_INSTRUCTING_MS);
+    applyInstructing(true);
+  } else if (instructing) {
+    unlockTimer = setTimeout(() => applyInstructing(false), UNLOCK_GRACE_MS);
+  }
 }
 
 function stopAll() {
@@ -290,6 +309,8 @@ export const narration = {
     say(
       numbers.join(" "),
       numbers.map((n, i) => ({ id: `num-${n}`, from: i, to: i + 1 })),
+      false,
+      true,
     );
   },
   quest(

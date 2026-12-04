@@ -21,5 +21,12 @@ export function useCountBubbles() {
     });
   }, []);
 
-  return { bubbles, show };
+  /** Lights one key with its own label straight away, for counts that follow Brijo's voice rather than a timer. */
+  const showOne = useCallback((key: string, label: number) => {
+    counter.current += 1;
+    const n = counter.current;
+    setBubbles((prev) => ({ ...prev, [key]: { label, delayMs: 0, n } }));
+  }, []);
+
+  return { bubbles, show, showOne };
 }

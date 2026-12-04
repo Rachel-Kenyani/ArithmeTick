@@ -1,5 +1,4 @@
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
-import * as Speech from "expo-speech";
 
 import {
   GREETING,
@@ -42,7 +41,8 @@ function publish(range: SpokenRange | null) {
     return;
   spoken = range;
   if (range === null) setInstructing(false);
-  listeners.forEach((fn) => fn(range));
+  // A snapshot, so a listener that starts new speech (and subscribes) mid-publish doesn't also hear this range.
+  [...listeners].forEach((fn) => fn(range));
 }
 
 /**
@@ -54,19 +54,36 @@ let instructingCap: ReturnType<typeof setTimeout> | null = null;
 const instructingListeners = new Set<() => void>();
 const MAX_INSTRUCTING_MS = 15000;
 
-function setInstructing(next: boolean) {
-  if (instructingCap) clearTimeout(instructingCap);
-  instructingCap = next ? setTimeout(() => setInstructing(false), MAX_INSTRUCTING_MS) : null;
+/**
+ * Unlocking waits this long, so the short gaps between one line and the next (a count, then the next instruction)
+ * don't flash the board unlocked and locked again.
+ */
+const UNLOCK_GRACE_MS = 1000;
+let unlockTimer: ReturnType<typeof setTimeout> | null = null;
+
+function applyInstructing(next: boolean) {
   if (next === instructing) return;
   instructing = next;
   instructingListeners.forEach((fn) => fn());
+}
+
+function setInstructing(next: boolean) {
+  if (instructingCap) clearTimeout(instructingCap);
+  if (unlockTimer) clearTimeout(unlockTimer);
+  instructingCap = null;
+  unlockTimer = null;
+  if (next) {
+    instructingCap = setTimeout(() => applyInstructing(false), MAX_INSTRUCTING_MS);
+    applyInstructing(true);
+  } else if (instructing) {
+    unlockTimer = setTimeout(() => applyInstructing(false), UNLOCK_GRACE_MS);
+  }
 }
 
 function stopAll() {
   run += 1;
   if (ticker) clearInterval(ticker);
   ticker = null;
-  Speech.stop().catch(() => undefined);
   stopSequence?.();
   stopSequence = null;
   publish(null);
@@ -163,7 +180,8 @@ function playParts(text: string, parts: Part[], ticket: number) {
     const part = parts[index];
     const source = VOICE_CLIPS[part.id];
     if (source === undefined) {
-      speak(text, ticket, part.from, part.to, () => start(index + 1));
+      // Only Rachel's recordings are used: a line with no recording is skipped, never read by the phone's voice.
+      start(index + 1);
       return;
     }
     const player = voice();
@@ -237,45 +255,6 @@ function playParts(text: string, parts: Part[], ticket: number) {
   start(0);
 }
 
-function speak(
-  text: string,
-  ticket: number,
-  from = 0,
-  to = wordsOf(text).length,
-  then?: () => void,
-) {
-  const words = wordsOf(text).slice(from, to);
-  const line = words.join(" ");
-  const offsets: number[] = [];
-  let at = 0;
-  for (const w of words) {
-    at = line.indexOf(w, at);
-    offsets.push(at);
-    at += w.length;
-  }
-  const end = () => {
-    if (ticket !== run) return;
-    if (then) then();
-    else publish(null);
-  };
-  Speech.speak(line, {
-    language: "en-GB",
-    rate: 0.9,
-    pitch: 1.15,
-    onBoundary: (ev: { charIndex?: number } | undefined) => {
-      if (ticket !== run || ev?.charIndex === undefined) return;
-      let w = 0;
-      while (w + 1 < offsets.length && offsets[w + 1] <= ev.charIndex) w++;
-      publish({ text, from: from + w, to: from + w + 1 });
-    },
-    onDone: end,
-    onStopped: () => {
-      if (ticket === run) publish(null);
-    },
-    onError: end,
-  });
-}
-
 let voiceOn = true;
 const voiceListeners = new Set<() => void>();
 
@@ -291,13 +270,11 @@ function say(text: string, parts: Part[], force = false, instruction = false) {
   stopAll();
   setInstructing(instruction);
   try {
-    const playable = parts.filter(
-      (p) => VOICE_CLIPS[p.id] !== undefined || p.to > p.from,
-    );
-    if (playable.some((p) => VOICE_CLIPS[p.id] !== undefined)) {
-      playParts(text, playable, run);
+    const recorded = parts.filter((p) => VOICE_CLIPS[p.id] !== undefined);
+    if (recorded.length) {
+      playParts(text, recorded, run);
     } else {
-      speak(text, run);
+      setInstructing(false);
     }
   } catch {}
 }
@@ -332,6 +309,8 @@ export const narration = {
     say(
       numbers.join(" "),
       numbers.map((n, i) => ({ id: `num-${n}`, from: i, to: i + 1 })),
+      false,
+      true,
     );
   },
   quest(

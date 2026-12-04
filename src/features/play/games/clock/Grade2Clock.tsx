@@ -13,6 +13,7 @@ import { Prompt, TARGET, partStyles } from "../place-value/parts";
 import { CLOCK_STEPS, clockExplanation, clockMinuteTarget, clockStepPrompt, type ClockStage } from "./clockLogic";
 import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
 import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 const DRAFT_VERSION = 1;
 const HINT_AFTER = 2;
@@ -134,6 +135,7 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
           <View
             style={[styles.face, { width: face, height: face, borderRadius: r }, solved ? styles.faceWin : null]}
           >
+            <Lockable style={StyleSheet.absoluteFill}>
             {HOURS.map((n) => {
               const a = (n * 30 * Math.PI) / 180;
               const x = r + ring * Math.sin(a) - TARGET / 2;
@@ -152,6 +154,7 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
                 </Pressable>
               );
             })}
+            </Lockable>
             <View style={[styles.pivot, { left: r, top: r }]}>
               <Hand length={ring - 12} width={solved ? 10 : 8} color={colors.atTeal} angle={minuteAngle} />
               <Hand length={ring * 0.55} width={solved ? 14 : 12} color={colors.atPurple} angle={angle} />
@@ -160,10 +163,12 @@ export default function Grade2Clock({ level, grade = 2, hour, half = false, wait
           </View>
 
           {solved ? (
-            <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel="All done" style={[partStyles.choice, styles.next]}>
-              <CheckIcon size={26} color={colors.white} strokeWidth={3} />
-              <Text style={styles.nextText}>All done!</Text>
-            </Pressable>
+            <Lockable>
+              <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel="All done" style={[partStyles.choice, styles.next]}>
+                <CheckIcon size={26} color={colors.white} strokeWidth={3} />
+                <Text style={styles.nextText}>All done!</Text>
+              </Pressable>
+            </Lockable>
           ) : (
             <View style={styles.key}>
               <View style={styles.keyItem}>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { FadeIn } from "react-native-reanimated";
 import { COUNT_STEP_MS, SOLVED_HANDOFF_MS } from "@/features/play/games/shared/timing";
 
 import { sfx } from "@/services/audio";
@@ -8,6 +8,7 @@ import { narration } from "@/services/voice/narration";
 import type { FractionProps } from "@/types/domain";
 
 import { Prompt, partStyles } from "../place-value/parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 import { useCountAloud } from "../number-track/useCountAloud";
 
 import { useScheduler } from "@/features/play/games/shared/hooks/useScheduler";
@@ -96,11 +97,11 @@ export default function Grade3Chapati({ level = 0, parts, waiting = false, onStr
 
       <View style={styles.actions}>
         {step === "name" ? (
-          <Animated.View entering={FadeIn.duration(220)} style={partStyles.choices}>
+          <Lockable entering={FadeIn.duration(220)} style={partStyles.choices}>
             {fractionChoices(parts).map((f) => (
               <FractionChoice key={`1-${f.bottom}`} top={f.top} bottom={f.bottom} onPress={() => pick(f.bottom)} />
             ))}
-          </Animated.View>
+          </Lockable>
         ) : null}
         {step === "solved" ? <SolvedFraction bottom={parts} /> : null}
       </View>

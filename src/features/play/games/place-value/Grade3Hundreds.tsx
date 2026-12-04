@@ -18,6 +18,7 @@ import { Crate, Loose, Prompt, TARGET, partStyles, type Bubble } from "./parts";
 import { claimSlot, inside } from "./packTensLogic";
 import { CRATE_GAP, CRATES_PER_BOX, crateLayout, cratesOnTable, onesShown, crateSlot, hundredsClip, hundredsPrompt, nextAsk, splitHundreds, type AskStep, type HundredsStep } from "./hundredsLogic";
 import { useMeasuredSize } from "@/features/play/games/shared/hooks/useMeasuredSize";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 const DRAFT_VERSION = 1;
 const CLOSE_MS = 450;
@@ -194,6 +195,7 @@ export default function Grade3Hundreds({ level, a, item = "mango", palActive, wa
 
 function HundredBox({ item, filled, glow, onPress }: Readonly<{ item: CounterItem; filled: number; glow: boolean; onPress: () => void }>) {
   return (
+    <Lockable>
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Box of one hundred, ${filled} of 10 crates`} style={[styles.box, glow ? styles.boxGlow : null]}>
       <View style={styles.boxGrid}>
         {Array.from({ length: CRATES_PER_BOX }, (_, i) => (
@@ -205,6 +207,7 @@ function HundredBox({ item, filled, glow, onPress }: Readonly<{ item: CounterIte
       </View>
       <Text style={styles.boxLabel}>100</Text>
     </Pressable>
+    </Lockable>
   );
 }
 

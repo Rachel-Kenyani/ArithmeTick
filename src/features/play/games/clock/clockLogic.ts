@@ -14,7 +14,7 @@ export function clockMinuteTarget(half: boolean): number {
 
 export function clockStepPrompt(hour: number, half: boolean, stage: ClockStage): string {
   if (stage === "minute") {
-    return `Make it ${half ? `half past ${hour}` : `${hour} o'clock`}. First, tap ${clockMinuteTarget(half)} to move the long hand.`;
+    return `Make it ${half ? `half past ${hour}` : `${hour} o'clock`}. First, tap a number to move the long hand.`;
   }
   return "Now tap the hour to move the short hand.";
 }

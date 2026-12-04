@@ -26,9 +26,9 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
   const [onesGiven, setOnesGiven] = useState(0);
   const [step, setStep] = useState<Step>(() => firstStep(a, b));
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
-  const { bubbles, show: showBubbles } = useCountBubbles();
+  const { bubbles, show: showBubbles, showOne } = useCountBubbles();
   const { size, onLayout } = useMeasuredSize();
-  const shortCounted = useShortCount(step === "open" && !waiting, loose, showBubbles, schedule);
+  const shortCounted = useShortCount(step === "open" && !waiting, loose, showOne, schedule);
   const doneRef = useRef(false);
   const cratesGivenRef = useRef(0);
   const onesGivenRef = useRef(0);
@@ -56,8 +56,8 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
       sfx.bundle();
       setFull((f) => f - 1);
       setLoose((l) => l + 10);
-      schedule(() => setStep("giveOnes"), 700);
-    }, 400);
+      schedule(() => setStep("giveOnes"), 500);
+    }, 300);
     return () => {
       clearTimeout(timer);
       openedRef.current = false;
@@ -111,7 +111,7 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
 
   return (
     <View style={styles.root} onLayout={onLayout} testID={testID}>
-      <Equation op="sub" a={a} b={b} answer={answer} solved={step === "solved"} />
+      <Equation op="sub" a={a} b={b} answer={answer} solved={step === "solved"} tensKnown={step === "ones"} />
       <Prompt
         text={promptFor(step, { item, cratesToGive, onesToGive, full, loose, answer })}
         clipId={clipFor(step, id)}

@@ -46,9 +46,11 @@ export interface PromptFacts {
 export function promptFor(step: Step, f: PromptFacts): string {
   const many = plural(f.item);
   const cratesWord = f.cratesToGive === 1 ? "full crate" : "full crates";
+  // Once the crate is open there are ten more loose, but the line keeps the count from before, so it isn't read again.
+  const shortBy = f.loose >= f.onesToGive ? f.loose - 10 : f.loose;
   return {
     giveCrates: `Give Brijo ${f.cratesToGive} ${cratesWord}. Tap a full crate.`,
-    open: `Brijo needs ${f.onesToGive} ${many}. There ${f.loose === 1 ? "is" : "are"} only ${f.loose} left over. Let us open a full crate!`,
+    open: `Brijo needs ${f.onesToGive} ${many}. There ${shortBy === 1 ? "is" : "are"} only ${shortBy} left over, so Brijo opens a full crate.`,
     giveOnes: `Tap ${f.onesToGive} ${plural(f.item, f.onesToGive)} to give to Brijo.`,
     tens: "How many full crates are left?",
     ones: `How many ${many} are left over?`,
@@ -72,4 +74,10 @@ export function clipFor(step: Step, id: string): string {
 export function looseCellFor(size: { w: number; h: number } | null, target: number): number {
   if (!size) return 44;
   return Math.floor(Math.max(target - 4, Math.min(52, (size.w - 40) / 5 - 6, (size.h - 380) / 3)));
+}
+
+/** The answer box: "?" at first, the tens digit once the full crates are counted ("2?"), then the whole answer. */
+export function answerShown(answer: number, solved: boolean, tensKnown: boolean): number | string {
+  if (solved) return answer;
+  return tensKnown ? `${Math.floor(answer / 10)}?` : "?";
 }

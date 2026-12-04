@@ -9,6 +9,7 @@ import { colors } from "@/theme";
 import { around, plural } from "./packTensLogic";
 import { answerSummary } from "./takeFromTensLogic";
 import { Crate, Loose, TARGET, partStyles, type Bubble } from "./parts";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 const POP = ZoomIn.springify().stiffness(380).damping(20).reduceMotion(ReduceMotion.System);
 const OUT = ZoomOut.duration(200).reduceMotion(ReduceMotion.System);
@@ -55,7 +56,7 @@ export function CrateShelf({
       <Text style={partStyles.head}>{"Full\ncrates"}</Text>
       <View style={styles.shelfCrates}>
         {Array.from({ length: full }, (_, i) => (
-          <Animated.View key={`full-${i}`} entering={POP} exiting={OUT}>
+          <Lockable key={`full-${i}`} entering={POP} exiting={OUT}>
             <Pressable
               onPress={onGive}
               disabled={!tappable}
@@ -66,7 +67,7 @@ export function CrateShelf({
             >
               <Crate item={item} cell={9} bubble={bubbles[`full-${i}`]} />
             </Pressable>
-          </Animated.View>
+          </Lockable>
         ))}
       </View>
     </View>
@@ -89,7 +90,7 @@ export function LooseTable({
       <Text style={partStyles.head}>Left over</Text>
       <View style={[styles.loose, { width: 5 * (cell + 6) }]}>
         {Array.from({ length: loose }, (_, i) => (
-          <Animated.View
+          <Lockable
             key={`loose-${seed}-${i}`}
             entering={POP}
             exiting={OUT}
@@ -104,7 +105,7 @@ export function LooseTable({
             >
               <Loose item={item} size={cell} bubble={bubbles[`loose-${i}`]} />
             </Pressable>
-          </Animated.View>
+          </Lockable>
         ))}
       </View>
     </View>
@@ -114,13 +115,13 @@ export function LooseTable({
 /** The answer buttons: the right number and one either side. */
 export function CountChoices({ target, onPick }: Readonly<{ target: number; onPick: (n: number) => void }>) {
   return (
-    <Animated.View entering={FadeIn.duration(220)} style={partStyles.choices}>
+    <Lockable entering={FadeIn.duration(220)} style={partStyles.choices}>
       {around(target).map((n) => (
         <Pressable key={n} onPress={() => onPick(n)} accessibilityRole="button" accessibilityLabel={String(n)} style={partStyles.choice}>
           <Text style={partStyles.choiceText}>{n}</Text>
         </Pressable>
       ))}
-    </Animated.View>
+    </Lockable>
   );
 }
 

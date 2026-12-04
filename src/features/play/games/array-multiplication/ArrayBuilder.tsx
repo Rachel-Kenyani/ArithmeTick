@@ -10,6 +10,7 @@ import { colors, fonts } from "@/theme";
 import { useBreath } from "@/features/play/games/shared/hooks/useBreath";
 import { SPRING_UI } from "@/features/play/games/shared/motion";
 import { LIMITS, MAX_COLS, MAX_ROWS, dimsAt, type Dims, type Puzzle } from "./logic";
+import { Lockable } from "@/features/play/games/shared/playLock";
 
 const GUIDE = Array.from({ length: MAX_ROWS * MAX_COLS }, (_, i) => ({ r: Math.floor(i / MAX_COLS), c: i % MAX_COLS }));
 export const SKIP_W = 40;
@@ -86,7 +87,7 @@ export const ArrayBuilder = memo(function ArrayBuilder({ pz, dims, item, pitch, 
       }}
     >
       <GestureDetector gesture={pan}>
-        <View style={{ width: MAX_COLS * pitch, height: MAX_ROWS * pitch }}>
+        <Lockable style={{ width: MAX_COLS * pitch, height: MAX_ROWS * pitch }}>
           {GUIDE.map(({ r, c }) => {
             const on = r < dims.rows && c < dims.cols;
             const inTarget = c < pz.cols && r < pz.rows;
@@ -110,7 +111,7 @@ export const ArrayBuilder = memo(function ArrayBuilder({ pz, dims, item, pitch, 
           <Animated.View pointerEvents="none" style={[styles.handle, handleStyle]}>
             <Text style={styles.grip}>↘</Text>
           </Animated.View>
-        </View>
+        </Lockable>
       </GestureDetector>
 
       {totals > 0

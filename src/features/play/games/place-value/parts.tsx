@@ -160,7 +160,7 @@ const badgeStyles = StyleSheet.create({
 export const partStyles = StyleSheet.create({
   pill: {
     backgroundColor: colors.white,
-    borderRadius: 999,
+    borderRadius: 22,
     borderWidth: 3,
     borderColor: colors.atYellow,
     paddingHorizontal: 16,

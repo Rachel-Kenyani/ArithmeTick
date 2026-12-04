@@ -48,7 +48,7 @@ export function promptFor(step: Step, f: PromptFacts): string {
   const cratesWord = f.cratesToGive === 1 ? "full crate" : "full crates";
   return {
     giveCrates: `Give Brijo ${f.cratesToGive} ${cratesWord}. Tap a full crate.`,
-    open: `Brijo needs ${f.onesToGive} ${many}. There ${f.loose === 1 ? "is" : "are"} only ${f.loose} left over. Let us open a full crate!`,
+    open: `Brijo needs ${f.onesToGive} ${many}. There ${f.loose === 1 ? "is" : "are"} only ${f.loose} left over, so Brijo opens a full crate.`,
     giveOnes: `Tap ${f.onesToGive} ${plural(f.item, f.onesToGive)} to give to Brijo.`,
     tens: "How many full crates are left?",
     ones: `How many ${many} are left over?`,

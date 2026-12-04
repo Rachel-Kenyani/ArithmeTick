@@ -145,20 +145,25 @@ describe("word highlighting", () => {
 });
 
 describe("narration without a recording", () => {
-  it("falls back to the phone's voice and highlights the words it reaches", () => {
+  it("stays silent rather than using the phone's voice", () => {
     const ranges = heard();
     narration.prompt("Tap a crate", "missing-clip");
-    expect(speak).toHaveBeenCalledWith("Tap a crate", expect.anything());
-    const options = speak.mock.calls[0][1];
-    options.onBoundary({ charIndex: 4 });
-    expect(ranges.at(-1)).toEqual({ text: "Tap a crate", from: 1, to: 2 });
-    options.onDone();
-    expect(ranges.at(-1)).toBeNull();
+    expect(speak).not.toHaveBeenCalled();
+    expect(mockLoads).toHaveLength(0);
+    expect(ranges.at(-1) ?? null).toBeNull();
+    expect(narration.isInstructing()).toBe(false);
   });
 
-  it("says a number aloud even when that number has no clip", () => {
+  it("skips a number that has no recording", () => {
     narration.number(17);
-    expect(speak).toHaveBeenCalledWith("17", expect.anything());
+    expect(speak).not.toHaveBeenCalled();
+    expect(mockLoads).toHaveLength(0);
+  });
+
+  it("plays the recorded parts of a line and skips the rest", () => {
+    narration.quest("This is the last stop!", "Hide a treasure.", 3, 12, "missingTask");
+    finishClip();
+    expect(mockLoads).toEqual(["g3-l12-ask"]);
   });
 });
 

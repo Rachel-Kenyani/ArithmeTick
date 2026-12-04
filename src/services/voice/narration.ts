@@ -1,5 +1,4 @@
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
-import * as Speech from "expo-speech";
 
 import {
   GREETING,
@@ -66,7 +65,6 @@ function stopAll() {
   run += 1;
   if (ticker) clearInterval(ticker);
   ticker = null;
-  Speech.stop().catch(() => undefined);
   stopSequence?.();
   stopSequence = null;
   publish(null);
@@ -163,7 +161,8 @@ function playParts(text: string, parts: Part[], ticket: number) {
     const part = parts[index];
     const source = VOICE_CLIPS[part.id];
     if (source === undefined) {
-      speak(text, ticket, part.from, part.to, () => start(index + 1));
+      // Only Rachel's recordings are used: a line with no recording is skipped, never read by the phone's voice.
+      start(index + 1);
       return;
     }
     const player = voice();
@@ -237,45 +236,6 @@ function playParts(text: string, parts: Part[], ticket: number) {
   start(0);
 }
 
-function speak(
-  text: string,
-  ticket: number,
-  from = 0,
-  to = wordsOf(text).length,
-  then?: () => void,
-) {
-  const words = wordsOf(text).slice(from, to);
-  const line = words.join(" ");
-  const offsets: number[] = [];
-  let at = 0;
-  for (const w of words) {
-    at = line.indexOf(w, at);
-    offsets.push(at);
-    at += w.length;
-  }
-  const end = () => {
-    if (ticket !== run) return;
-    if (then) then();
-    else publish(null);
-  };
-  Speech.speak(line, {
-    language: "en-GB",
-    rate: 0.9,
-    pitch: 1.15,
-    onBoundary: (ev: { charIndex?: number } | undefined) => {
-      if (ticket !== run || ev?.charIndex === undefined) return;
-      let w = 0;
-      while (w + 1 < offsets.length && offsets[w + 1] <= ev.charIndex) w++;
-      publish({ text, from: from + w, to: from + w + 1 });
-    },
-    onDone: end,
-    onStopped: () => {
-      if (ticket === run) publish(null);
-    },
-    onError: end,
-  });
-}
-
 let voiceOn = true;
 const voiceListeners = new Set<() => void>();
 
@@ -291,13 +251,11 @@ function say(text: string, parts: Part[], force = false, instruction = false) {
   stopAll();
   setInstructing(instruction);
   try {
-    const playable = parts.filter(
-      (p) => VOICE_CLIPS[p.id] !== undefined || p.to > p.from,
-    );
-    if (playable.some((p) => VOICE_CLIPS[p.id] !== undefined)) {
-      playParts(text, playable, run);
+    const recorded = parts.filter((p) => VOICE_CLIPS[p.id] !== undefined);
+    if (recorded.length) {
+      playParts(text, recorded, run);
     } else {
-      speak(text, run);
+      setInstructing(false);
     }
   } catch {}
 }

@@ -26,9 +26,9 @@ export default function TakeFromTens({ level, a, b, item = "orange", waiting = f
   const [onesGiven, setOnesGiven] = useState(0);
   const [step, setStep] = useState<Step>(() => firstStep(a, b));
   const [misses, setMisses] = useState(draft?.version === DRAFT_VERSION ? draft.misses : 0);
-  const { bubbles, show: showBubbles } = useCountBubbles();
+  const { bubbles, show: showBubbles, showOne } = useCountBubbles();
   const { size, onLayout } = useMeasuredSize();
-  const shortCounted = useShortCount(step === "open" && !waiting, loose, showBubbles, schedule);
+  const shortCounted = useShortCount(step === "open" && !waiting, loose, showOne, schedule);
   const doneRef = useRef(false);
   const cratesGivenRef = useRef(0);
   const onesGivenRef = useRef(0);

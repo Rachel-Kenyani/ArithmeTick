@@ -31,7 +31,7 @@ export function GoalPill({ pz, phase, feedback }: Readonly<{ pz: Puzzle; phase: 
 }
 
 const styles = StyleSheet.create({
-  pill: { maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.white, borderRadius: 24, borderWidth: 3, borderColor: colors.atYellow, paddingHorizontal: 16, paddingVertical: 6 },
+  pill: { maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.white, borderRadius: 22, borderWidth: 3, borderColor: colors.atYellow, paddingHorizontal: 16, paddingVertical: 6 },
   pillTry: { borderColor: colors.atYellow, backgroundColor: colors.atCream, flexShrink: 1 },
   pillText: { flexShrink: 1, fontFamily: fonts.textSemiBold, fontSize: 16, lineHeight: 20, color: colors.atInk, textAlign: "center" },
   dot: { position: "absolute", width: 7, height: 7, borderRadius: 2, backgroundColor: colors.atTealLight },

@@ -50,7 +50,7 @@ describe("promptFor", () => {
   const facts = { item: "orange" as const, cratesToGive: 1, onesToGive: 7, full: 4, loose: 2, answer: 45 };
   it("words each step for the child", () => {
     expect(promptFor("giveCrates", facts)).toBe("Give Brijo 1 full crate. Tap a full crate.");
-    expect(promptFor("open", facts)).toBe("Brijo needs 7 oranges. There are only 2 left over. Let us open a full crate!");
+    expect(promptFor("open", facts)).toBe("Brijo needs 7 oranges. There are only 2 left over, so Brijo opens a full crate.");
     expect(promptFor("open", { ...facts, loose: 1 })).toContain("There is only 1 left over");
     expect(promptFor("giveOnes", facts)).toBe("Tap 7 oranges to give to Brijo.");
     expect(promptFor("tens", facts)).toBe("How many full crates are left?");

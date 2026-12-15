@@ -226,7 +226,7 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = false
 # If enabled, users need to confirm their email address before signing in.
-# ArithmeTick: on, so Create Account emails a 8-digit code (Verify Account screen).
+# ArithmeTick: on, so Create Account emails a 6-digit code (Verify Account screen).
 enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
@@ -247,7 +247,7 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# ArithmeTick: the app asks for the 8-digit code, so the emails show the code (not only a link).
+# ArithmeTick: the app asks for the 6-digit code, so the emails show the code (not only a link).
 [auth.email.template.confirmation]
 subject = "{{ .Token }} is your ArithmeTick code"
 content_path = "./supabase/templates/confirmation.html"
@@ -452,4 +452,8 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.notify-report]
+verify_jwt = false
+
+# The website's /beta form, which carries no sign-in. It accepts one email field and checks the origin.
+[functions.beta-signup]
 verify_jwt = false

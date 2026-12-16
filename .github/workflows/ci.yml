@@ -32,9 +32,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/send-report/index.ts supabase/functions/delete-account/index.ts
+      - run: deno check supabase/functions/send-report/index.ts supabase/functions/delete-account/index.ts supabase/functions/beta-signup/index.ts
       # Only the deployed functions; send-sms is parked with phone sign-in.
-      - run: deno lint supabase/functions/send-report supabase/functions/delete-account
+      - run: deno lint supabase/functions/send-report supabase/functions/delete-account supabase/functions/beta-signup
+      - run: deno test --allow-env supabase/functions/beta-signup
 
   dependencies:
     runs-on: ubuntu-latest

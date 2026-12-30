@@ -1,11 +1,7 @@
 import { isAuthConfigured, supabase } from "@/services/auth";
+import { signedInUserId } from "@/services/session";
 import { forAccount } from "@/state/mergeProfiles";
 import type { ChildProfile } from "@/types/models";
-
-async function signedInUserId(): Promise<string | null> {
-  const { data } = await supabase().auth.getSession();
-  return data.session?.user.id ?? null;
-}
 
 /**
  * Saves each child's progress with the parent's account, and brings it back on any phone they sign in on. Never

@@ -21,9 +21,16 @@ process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = "anon";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const reports = require("@/services/problemReports") as typeof import("@/services/problemReports");
 
-const signedIn = () => mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-1" } } } });
+const signedIn = () => mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-1", email: "parent@gmail.com" } } } });
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const core = require("@/state/core") as typeof import("@/state/core");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { accountActions } = require("@/state/actions/account") as typeof import("@/state/actions/account");
 
 beforeEach(() => {
+  core.setState(() => core.DEFAULT_STATE);
+  accountActions.login("parent@gmail.com");
   jest.clearAllMocks();
   mockResult = { error: null };
 });

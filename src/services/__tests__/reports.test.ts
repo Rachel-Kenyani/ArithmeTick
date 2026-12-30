@@ -32,9 +32,16 @@ const { reports } = require("@/services/reports") as typeof import("@/services/r
 const { makeProfile } = require("@/state/seed") as typeof import("@/state/seed");
 
 const child = (levelsDone: number) => ({ ...makeProfile({ name: "Jabali", grade: 1, avatar: "owl" }), progress: { 1: levelsDone, 2: 0, 3: 0 } });
-const signedIn = () => mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-1" } } } });
+const signedIn = () => mockGetSession.mockResolvedValue({ data: { session: { user: { id: "user-1", email: "parent@gmail.com" } } } });
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const core = require("@/state/core") as typeof import("@/state/core");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { accountActions } = require("@/state/actions/account") as typeof import("@/state/actions/account");
 
 beforeEach(() => {
+  core.setState(() => core.DEFAULT_STATE);
+  accountActions.login("parent@gmail.com");
   calls.length = 0;
   mockResult = { error: null };
   jest.clearAllMocks();

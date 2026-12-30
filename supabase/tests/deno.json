@@ -1,0 +1,5 @@
+{
+  "nodeModulesDir": "none",
+  "lock": false,
+  "imports": { "pglite": "npm:@electric-sql/pglite@0.6.3" }
+}

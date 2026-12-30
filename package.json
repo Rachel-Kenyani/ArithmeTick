@@ -45,6 +45,10 @@
     "jest-expo": "~58.0.16",
     "typescript": "~6.0.3"
   },
+  "resolutions": {
+    "css-what": "8.1.0",
+    "**/@expo/fingerprint/minimatch": "11.0.10"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",

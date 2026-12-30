@@ -1,15 +1,11 @@
 import { childReport, finishedGrade } from "@/data/report";
 import { isAuthConfigured, supabase, type AuthResult } from "@/services/auth";
+import { signedInUserId } from "@/services/session";
 import type { ChildProfile } from "@/types/models";
 
 const OK: AuthResult = { ok: true };
 const FAILED: AuthResult = { ok: false, message: "We couldn't change email reports. Check your connection and try again." };
 const SIGN_IN_AGAIN: AuthResult = { ok: false, message: "Please log out and log in again, then try once more." };
-
-async function signedInUserId(): Promise<string | null> {
-  const { data } = await supabase().auth.getSession();
-  return data.session?.user.id ?? null;
-}
 
 /**
  * Weekly email reports, which a grown-up turns on. While they are on, a short summary of each child (name, grade,

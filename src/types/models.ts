@@ -67,6 +67,8 @@ export interface Account {
   name?: string | null;
   /** The grown-up turned on weekly email reports. The server holds the real setting; this remembers it on the phone. */
   reports?: boolean;
+  /** The account's id on the server, remembered once its session has been matched to this account. */
+  userId?: string;
 }
 
 export interface PendingVerification {

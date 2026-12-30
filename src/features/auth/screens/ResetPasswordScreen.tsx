@@ -1,4 +1,3 @@
-import * as Linking from "expo-linking";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View, type TextInputInstance } from "react-native";
@@ -32,21 +31,11 @@ export default function ResetPasswordScreen() {
   const { pending } = useAppState();
   const [saved, setSaved] = useState(false);
   const allowed = pending?.purpose === "reset" || pending?.purpose === "existing" || saved;
-  const url = Linking.useLinkingURL();
-  const fromLink = !allowed && !!url?.includes("reset-password") && /access_token|error/.test(url);
-
   const focused = useIsFocused();
   useEffect(() => {
-    if (!focused || !hydrated || allowed) return;
-    if (!fromLink || !url) {
-      router.replace(ROUTES.login);
-      return;
-    }
-    void auth.openResetLink(url).then((result) => {
-      if (result.ok) actions.beginReset(result.email);
-      else router.replace(ROUTES.forgotPassword);
-    });
-  }, [focused, hydrated, allowed, fromLink, url]);
+    // Only a code typed into the app opens this screen. Links are never trusted: one could carry someone else's session.
+    if (focused && hydrated && !allowed) router.replace(ROUTES.login);
+  }, [focused, hydrated, allowed]);
 
   if (!hydrated || !allowed) return <SplashBackdrop />;
   return <ResetCard returning={pending?.purpose === "existing"} onSaved={() => setSaved(true)} />;

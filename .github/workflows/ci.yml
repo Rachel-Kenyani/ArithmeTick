@@ -32,10 +32,12 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/send-report/index.ts supabase/functions/delete-account/index.ts supabase/functions/beta-signup/index.ts
+      - run: deno check supabase/functions/send-report/index.ts supabase/functions/delete-account/index.ts supabase/functions/beta-signup/index.ts supabase/functions/notify-report/index.ts
       # Only the deployed functions; send-sms is parked with phone sign-in.
-      - run: deno lint supabase/functions/send-report supabase/functions/delete-account supabase/functions/beta-signup
-      - run: deno test --allow-env supabase/functions/beta-signup
+      - run: deno lint supabase/functions/send-report supabase/functions/delete-account supabase/functions/beta-signup supabase/functions/notify-report
+      - run: deno test --allow-env supabase/functions/beta-signup supabase/functions/send-report
+      # The real migrations in an in-memory Postgres: no family can reach another's rows.
+      - run: deno test -A --config supabase/tests/deno.json supabase/tests
 
   dependencies:
     runs-on: ubuntu-latest

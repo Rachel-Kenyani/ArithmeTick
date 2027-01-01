@@ -218,6 +218,16 @@ async function sendWeekly(): Promise<Response> {
   return reply(200, { sent });
 }
 
+/** Counts one end-of-grade email for this account. False when it has had its share today, or the count can't be made. */
+async function gradeEmailAllowed(userId: string): Promise<boolean> {
+  const res = await db("rpc/grade_email_allowed", { method: "POST", body: JSON.stringify({ p_user_id: userId }) });
+  if (!res.ok) {
+    console.error(`send-report: grade email limit failed: ${res.status}`);
+    return false;
+  }
+  return (await res.json()) === true;
+}
+
 /** Straight away when a child finishes a grade, for families with reports on. */
 async function sendGrade(userId: string, childId: string): Promise<Response> {
   const on = (await (await db(`report_settings?select=user_id&user_id=eq.${userId}`)).json()) as unknown[];
@@ -230,6 +240,7 @@ async function sendGrade(userId: string, childId: string): Promise<Response> {
   if (!finished || child.grade_emailed === child.grade) return reply(200, { sent: 0 });
   const to = await emailOf(userId);
   if (!to) return reply(200, { sent: 0 });
+  if (!(await gradeEmailAllowed(userId))) return reply(429, { error: "too_many" });
   const html = emailHtml(
     `${child.child_name} finished Grade ${child.grade}!`,
     `Every level in Grade ${child.grade} is done. Here's where ${escapeHtml(child.child_name)} is now.`,
@@ -332,9 +343,11 @@ async function handlePost(req: Request): Promise<Response> {
   return reply(400, { error: "unknown_kind" });
 }
 
-Deno.serve(async (req) => {
+export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method === "GET") return await handleGet(new URL(req.url));
   if (req.method === "POST") return await handlePost(req);
   return reply(405, { error: "method_not_allowed" });
-});
+}
+
+Deno.serve(handle);

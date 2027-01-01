@@ -115,6 +115,31 @@ describe("verifyCode", () => {
   });
 });
 
+describe("signing out", () => {
+  it("signs out this phone without needing the network", async () => {
+    await auth.signOut();
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("signs out everywhere after a new password, or just this phone when that fails", async () => {
+    mockAuth.updateUser.mockResolvedValue(ok);
+    await expect(auth.setNewPassword("new-secret")).resolves.toEqual({ ok: true });
+    expect(mockAuth.signOut.mock.calls).toEqual([[]]);
+    mockAuth.signOut.mockResolvedValueOnce({ error: { message: "offline" } });
+    await auth.setNewPassword("new-secret");
+    expect(mockAuth.signOut).toHaveBeenLastCalledWith({ scope: "local" });
+  });
+});
+
+describe("reset emails", () => {
+  it("never ask for a link back into the app", async () => {
+    mockAuth.resetPasswordForEmail.mockResolvedValue(ok);
+    await auth.sendResetCode("a@gmail.com");
+    expect(mockAuth.resetPasswordForEmail.mock.calls[0][1]).not.toHaveProperty("redirectTo");
+    expect(auth).not.toHaveProperty("openResetLink");
+  });
+});
+
 describe("deleteAccount", () => {
   it("asks the parent to log in again without a session", async () => {
     mockAuth.getSession.mockResolvedValue({ data: { session: null } });

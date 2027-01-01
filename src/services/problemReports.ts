@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 import { isAuthConfigured, supabase } from "@/services/auth";
+import { signedInUserId } from "@/services/session";
 import type { Grade } from "@/types/domain";
 
 export type ReportKind = "broken" | "hard" | "idea" | "other";
@@ -45,8 +46,7 @@ export async function sendProblemReport(report: ProblemReport): Promise<SendResu
   if (problem.kind || problem.message) return { ok: false, message: problem.kind ?? problem.message ?? "" };
   if (!isAuthConfigured) return failed;
   try {
-    const { data } = await supabase().auth.getSession();
-    const userId = data.session?.user.id;
+    const userId = await signedInUserId();
     if (!userId) return { ok: false, message: `Please log in again, or email ${REPORT_EMAIL}.` };
     const { error } = await supabase()
       .from("problem_reports")

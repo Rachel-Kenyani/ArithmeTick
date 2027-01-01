@@ -22,7 +22,6 @@ export function supabase(): SupabaseClient {
 
 const OK: AuthResult = { ok: true };
 const NOT_CONFIGURED: AuthResult = { ok: false, message: "Sign-in isn’t available right now. Try again later." };
-export const RESET_LINK = "arithmetick://reset-password";
 const UNKNOWN_ACCOUNT_CODES = new Set(["otp_disabled", "user_not_found", "signup_disabled"]);
 const EXISTS_CODES = new Set(["user_already_exists", "phone_exists", "email_exists"]);
 const isEmail = (identifier: string) => identifier.includes("@");
@@ -110,7 +109,7 @@ export const auth = {
     if (!isAuthConfigured) return Promise.resolve(NOT_CONFIGURED);
     return safely(async () => {
       const { error } = isEmail(identifier)
-        ? await supabase().auth.resetPasswordForEmail(identifier, { redirectTo: RESET_LINK, captchaToken: await captchaToken() })
+        ? await supabase().auth.resetPasswordForEmail(identifier, { captchaToken: await captchaToken() })
         : await supabase().auth.signInWithOtp({ phone: identifier, options: { shouldCreateUser: false, captchaToken: await captchaToken() } });
       if (error && UNKNOWN_ACCOUNT_CODES.has(error.code ?? "")) return OK;
       return failure(error, "We couldn’t send the code. Try again.");
@@ -147,25 +146,11 @@ export const auth = {
     return safely(async () => {
       const { error } = await supabase().auth.updateUser({ password });
       if (error) return failure(error, "We couldn’t save the new password. Try again.");
-      await supabase().auth.signOut();
+      // Everywhere, in case someone else knew the old password. If that fails, at least this phone is signed out.
+      const { error: signOutError } = await supabase().auth.signOut();
+      if (signOutError) await supabase().auth.signOut({ scope: "local" });
       return OK;
     }, "We couldn’t save the new password. Try again.");
-  },
-
-  async openResetLink(url: string): Promise<{ ok: true; email: string } | { ok: false; message: string }> {
-    const expired = { ok: false as const, message: "That reset link has expired. Ask for a new code." };
-    if (!isAuthConfigured) return expired;
-    const params = new URLSearchParams(url.split("#")[1] ?? url.split("?")[1] ?? "");
-    const accessToken = params.get("access_token");
-    const refreshToken = params.get("refresh_token");
-    if (params.get("error") || !accessToken || !refreshToken) return expired;
-    try {
-      const { data, error } = await supabase().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-      if (error || !data.user?.email) return expired;
-      return { ok: true, email: data.user.email };
-    } catch {
-      return expired;
-    }
   },
 
   /**
@@ -216,10 +201,11 @@ export const auth = {
     }
   },
 
+  /** Signs out this phone only. The saved session is removed before the server is told, so it works offline too. */
   async signOut(): Promise<void> {
     if (!isAuthConfigured) return;
     try {
-      await supabase().auth.signOut();
+      await supabase().auth.signOut({ scope: "local" });
     } catch {
     }
   },

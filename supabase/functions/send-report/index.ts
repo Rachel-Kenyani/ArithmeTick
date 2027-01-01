@@ -132,13 +132,13 @@ function emailHtml(title: string, intro: string, blocks: string, unsubscribe: st
 <body style="margin:0;padding:0;background:#EBF9F7;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EBF9F7;"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:28px;overflow:hidden;border-bottom:6px solid #cfe8e4;">
-<tr><td align="center" style="background:#3E0E79;padding:28px 24px 26px;">
+<tr><td align="center" style="background:#C9EFE9;padding:28px 24px 26px;">
   <table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>
-    <td style="background:#440f85;border-radius:22px;padding:14px 22px;border:3px solid #3a0b77;">
-      <img src="https://raw.githubusercontent.com/Rachel-Kenyani/ArithmeTick/main/assets/splash-icon.png" width="190" height="82" alt="ArithmeTick" style="display:block;width:190px;height:82px;border:0;outline:none;text-decoration:none;${DISPLAY}font-size:24px;color:#ffffff;">
+    <td style="padding:0 22px;">
+      <img src="${SUPABASE_URL}/storage/v1/object/public/email-assets/splash-icon.png" width="190" height="82" alt="ArithmeTick" style="display:block;width:190px;height:82px;border:0;outline:none;text-decoration:none;${DISPLAY}font-size:24px;color:#006F68;">
     </td>
   </tr></table>
-  <p style="margin:14px 0 0;${FONT}font-size:13px;letter-spacing:1px;color:#E4D6F7;">Maths we learn together</p>
+  <p style="margin:14px 0 0;${FONT}font-size:13px;letter-spacing:1px;color:#3E0E79;">Maths we learn together</p>
 </td></tr>
 <tr><td align="center" style="padding:28px 32px 4px;">
   <h1 style="margin:0 0 8px;${DISPLAY}font-size:26px;line-height:32px;font-weight:700;color:#006F68;">${escapeHtml(title)}</h1>

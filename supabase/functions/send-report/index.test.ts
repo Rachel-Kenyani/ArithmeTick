@@ -13,12 +13,17 @@ const CHILD = {
   skills_line: null, practice_idea: null, updated_at: "", sent_levels: 0, sent_stars: 0, grade_emailed: null,
 };
 
+let sentEmail = "";
+
 async function finishGrade(limit: Response): Promise<{ status: number; emailed: boolean }> {
   let emailed = false;
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (input) => {
+  globalThis.fetch = (input, init) => {
     const url = String(input);
-    if (url.includes("api.resend.com")) emailed = true;
+    if (url.includes("api.resend.com")) {
+      emailed = true;
+      sentEmail = String(init?.body);
+    }
     if (url.includes("grade_email_allowed")) return Promise.resolve(limit);
     if (url.includes("report_settings")) return Promise.resolve(Response.json([{ user_id: "user-1" }]));
     if (url.includes("child_reports")) return Promise.resolve(Response.json([CHILD]));
@@ -45,4 +50,10 @@ Deno.test("a finished grade is emailed while the account is under its limit", as
 Deno.test("over the limit, or when the limit can't be checked, nothing is emailed", async () => {
   equal(await finishGrade(Response.json(false)), { status: 429, emailed: false });
   equal(await finishGrade(new Response("{}", { status: 500 })), { status: 429, emailed: false });
+});
+
+Deno.test("the email loads its logo from the project's public storage", async () => {
+  sentEmail = "";
+  await finishGrade(Response.json(true));
+  equal(sentEmail.includes("https://db.test/storage/v1/object/public/email-assets/splash-icon.png"), true);
 });

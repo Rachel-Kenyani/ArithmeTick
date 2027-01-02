@@ -20,33 +20,32 @@ import Animated, {
 import Button from "@/components/ui/Button";
 import Panel from "@/components/ui/Panel";
 import TrophyArt from "@/components/illustrations/TrophyArt";
-import { StarIcon, StopwatchIcon } from "@/components/ui/icons";
+import { StarIcon } from "@/components/ui/icons";
+import type { LevelDef } from "@/data/levels";
+import { replayNote, type GradeStars } from "@/data/stars";
 import { colors, fonts } from "@/theme";
 import { useCalmMotion } from "@/hooks/useCalm";
-
-export function formatFinishTime(seconds: number): string {
-  const s = Math.max(0, Math.round(seconds));
-  const min = Math.floor(s / 60);
-  return min > 0 ? `${min} min ${s % 60} s` : `${s} s`;
-}
 
 interface GradeCompleteCardProps {
   gradeLabel: string;
   childName: string;
   levelTotal: number;
-  finishSeconds?: number;
+  stars: GradeStars<LevelDef>;
   visible: boolean;
   onClose: () => void;
+  onReplay: (level: LevelDef) => void;
 }
 
 export default function GradeCompleteCard({
   gradeLabel,
   levelTotal,
-  finishSeconds,
+  stars,
   visible,
   onClose,
+  onReplay,
 }: Readonly<GradeCompleteCardProps>) {
   const reduceMotion = useCalmMotion();
+  const next = stars.next;
   const sm = useWindowDimensions().width >= 640;
 
   const opacity = useSharedValue(reduceMotion ? 1 : 0);
@@ -103,11 +102,7 @@ export default function GradeCompleteCard({
             cardStyle,
           ]}
         >
-          <View
-            accessible
-            accessibilityLiveRegion="polite"
-            accessibilityRole="summary"
-          >
+          <View>
             <Panel style={styles.panel}>
               <Animated.View
                 accessibilityElementsHidden
@@ -119,7 +114,7 @@ export default function GradeCompleteCard({
                   <TrophyArt size={50} />
                 </View>
               </Animated.View>
-              <View style={styles.text}>
+              <View accessible accessibilityLiveRegion="polite" accessibilityRole="summary" style={styles.text}>
                 <Text
                   accessibilityRole="header"
                   style={[styles.title, { fontSize: sm ? 30 : 28 }]}
@@ -129,37 +124,41 @@ export default function GradeCompleteCard({
                 <Text style={[styles.body, { fontSize: sm ? 20 : 18 }]}>
                   All {levelTotal} {gradeLabel} levels are done.
                 </Text>
-                {finishSeconds ? (
-                  <View
-                    accessible
-                    style={styles.timeRow}
-                    accessibilityLabel={`Finished in ${formatFinishTime(finishSeconds)}`}
-                  >
-                    <StopwatchIcon size={18} color={colors.atPurple} strokeWidth={2.4} />
-                    <Text style={styles.time}>
-                      Finished in {formatFinishTime(finishSeconds)}
-                    </Text>
-                  </View>
-                ) : null}
-                <View
-                  style={styles.stars}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  {[0, 1, 2].map((i) => (
-                    <StarIcon
-                      key={i}
-                      size={40}
-                      fill="#ffd54a"
-                      stroke="#1b1b1b"
-                      strokeWidth={1.7}
-                    />
-                  ))}
+                <View style={styles.countRow}>
+                  <StarIcon size={22} fill="#ffd54a" stroke="#1b1b1b" strokeWidth={1.7} />
+                  <Text style={styles.count}>
+                    You have {stars.won} of {stars.total} stars
+                  </Text>
                 </View>
+                {next ? (
+                  <Text style={styles.note}>{replayNote(next.level.title, next.missing)}</Text>
+                ) : (
+                  <>
+                    <Text style={styles.note}>You won every star!</Text>
+                    <View
+                      style={styles.stars}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                    >
+                      {[0, 1, 2].map((i) => (
+                        <StarIcon key={i} size={40} fill="#ffd54a" stroke="#1b1b1b" strokeWidth={1.7} />
+                      ))}
+                    </View>
+                  </>
+                )}
               </View>
-              <Button onPress={onClose} style={styles.close}>
-                Play any level again!
-              </Button>
+              {next ? (
+                <View style={styles.actions}>
+                  <Button onPress={() => onReplay(next.level)}>Play level {next.level.number}</Button>
+                  <Button variant="white" size="md" onPress={onClose}>
+                    Back to map
+                  </Button>
+                </View>
+              ) : (
+                <Button onPress={onClose} style={styles.close}>
+                  Play any level again!
+                </Button>
+              )}
             </Panel>
           </View>
         </Animated.View>
@@ -217,14 +216,22 @@ const styles = StyleSheet.create({
     gap: 2,
     justifyContent: "center",
   },
-  timeRow: {
+  countRow: {
     marginTop: 6,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
   },
-  time: {
+  note: {
+    marginTop: 8,
+    fontFamily: fonts.textSemiBold,
+    fontSize: 18,
+    color: colors.atTeal,
+    textAlign: "center",
+  },
+  actions: { alignSelf: "stretch", marginTop: 14, gap: 10 },
+  count: {
     fontFamily: fonts.textBold,
     fontSize: 16,
     color: colors.atPurple,

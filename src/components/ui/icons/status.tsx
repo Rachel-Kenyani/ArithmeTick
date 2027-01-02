@@ -18,14 +18,6 @@ export const ClockIcon = make(
   </>,
 );
 
-export const StopwatchIcon = make(
-  "StopwatchIcon",
-  <>
-    <Circle cx="12" cy="13.5" r="7.5" />
-    <Path d="M10 2.8h4M12 2.8V6M18.2 6.6l1.4-1.4M12 9.6v3.9l2.4 1.6" />
-  </>,
-);
-
 export const PlusIcon = make("PlusIcon", <Path d="M12 5v14M5 12h14" />);
 
 export const CloseIcon = make("CloseIcon", <Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />);

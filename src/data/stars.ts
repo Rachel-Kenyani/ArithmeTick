@@ -21,3 +21,28 @@ export function missingStarsNote(best: number): string | null {
   if (missing <= 0) return null;
   return missing === 1 ? "Play again to win the last star!" : `Play again to win ${missing} more stars!`;
 }
+
+export interface GradeStars<L> {
+  won: number;
+  total: number;
+  next: { level: L; missing: number } | null;
+}
+
+export function gradeStars<L extends { grade: number; number: number }>(
+  levels: readonly L[],
+  levelStars: Record<string, number> | undefined,
+): GradeStars<L> {
+  let won = 0;
+  let next: GradeStars<L>["next"] = null;
+  for (const level of levels) {
+    const best = levelStars?.[`g${level.grade}-l${level.number}`] ?? MAX_LEVEL_STARS;
+    const missing = Math.max(0, MAX_LEVEL_STARS - best);
+    won += MAX_LEVEL_STARS - missing;
+    if (missing > (next?.missing ?? 0)) next = { level, missing };
+  }
+  return { won, total: levels.length * MAX_LEVEL_STARS, next };
+}
+
+export function replayNote(title: string, missing: number): string {
+  return missing === 1 ? `Play “${title}” again to win its last star!` : `Play “${title}” again to win ${missing} more stars!`;
+}

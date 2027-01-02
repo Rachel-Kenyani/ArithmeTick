@@ -13,6 +13,7 @@ import { useMapUnlock } from "@/features/home/hooks/useMapUnlock";
 import { useNavigateOnce } from "@/features/home/hooks/useNavigateOnce";
 import SplashBackdrop, { HOME_BACKGROUND } from "@/components/backdrops/SplashBackdrop";
 import { levelCount, levelsForGrade, type LevelDef } from "@/data/levels";
+import { gradeStars } from "@/data/stars";
 import type { ChildProfile } from "@/types/models";
 import { ROUTES } from "@/constants/routes";
 import { actions, useActiveProfile, useScreenTimeRemaining } from "@/state/store";
@@ -48,7 +49,8 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
 
   const { unlockLevel, mapEpoch } = useMapUnlock(grade, completed, focused);
 
-  const celebrateKey = `${profile.id}:${grade}`;
+  const stars = gradeStars(levels, profile.levelStars);
+  const celebrateKey = `${profile.id}:${grade}:${stars.next ? "done" : "full"}`;
   const [closedKey, setClosedKey] = useState<string | null>(null);
   const showComplete = allDone && closedKey !== celebrateKey && !celebratedGrades.has(celebrateKey);
   const closeComplete = useCallback(() => {
@@ -58,6 +60,10 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
 
   const go = useNavigateOnce();
   const handlePlay = useCallback((level: LevelDef) => go(ROUTES.play(level.number)), [go]);
+  const replayLevel = useCallback((level: LevelDef) => {
+    closeComplete();
+    handlePlay(level);
+  }, [closeComplete, handlePlay]);
   const handleUnlockDone = useCallback(() => actions.clearJustUnlocked(), []);
 
   const { scrollRef, regionHeight, handleRegionLayout, handleMapLayout, handleContentSizeChange, handleFocusY, handleUserScroll, handleScroll } =
@@ -125,9 +131,10 @@ function HomeScreen({ profile }: Readonly<{ profile: ChildProfile }>) {
             gradeLabel={GRADE_META[grade].shortLabel}
             childName={profile.name}
             levelTotal={levelCount(grade)}
-            finishSeconds={profile.gradeSeconds?.[grade]}
+            stars={stars}
             visible={showComplete && focused}
             onClose={closeComplete}
+            onReplay={replayLevel}
           />
         ) : null}
       </View>
